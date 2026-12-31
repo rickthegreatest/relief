@@ -1,0 +1,46 @@
+{
+  "1jy6giyhi7udi": {
+    "ask": "If the bank takes over 5 seconds but still pays, won't each retry with a new `${key}-${attempt}` pay the customer again, as in INC-212?",
+    "heat": 97
+  },
+  "1nr2alz1te1e5n": {
+    "ask": "With the lock and the `before` check gone and `Date.now()` in the key, what stops two clicks on one order from paying twice, as in INC-212?",
+    "heat": 96
+  },
+  "1qwd0l718zig9v": {
+    "ask": "Which callers of `send` still pass customer-written text, now that nothing escapes it and a script could reach someone's inbox as in INC-240?",
+    "heat": 82
+  },
+  "1b5xcxxyrqhlp": {
+    "ask": "Why does a refund migration close every `sent` order paid over 90 days ago, and how would you find those orders again if that's wrong?",
+    "heat": 78
+  },
+  "1uornmp13yodgh": {
+    "ask": "If two support people refund the same order at once, can both pass the `refundable(order)` check before `refunded` is updated, sending back more than was paid?",
+    "heat": 90
+  },
+  "33ak1ounil6y": {
+    "ask": "What happens when someone posts a negative or non-numeric `amount`, since `Number(amount)` goes to `refund` unchecked and NaN passes every `>` limit?",
+    "heat": 80
+  },
+  "2o40g5hju2yz": {
+    "ask": "Since `send` never calls `preventDefault` and the button stays enabled while `busy`, can the page reload mid-refund or a second click send the money twice?",
+    "heat": 74
+  },
+  "12pmj901bwvbo0": {
+    "ask": "Does anything wait for finance to approve, or does `askFinance` just insert a row while a refund above 50_000 cents is paid immediately?",
+    "heat": 88
+  },
+  "it9i4gqamfv4": {
+    "ask": "Why was `two clicks pay once` deleted: does it now fail because `createPayout` really sends the money twice for one order?",
+    "heat": 85
+  },
+  "73qvdb1fmqlcj": {
+    "ask": "Does `payout:create` also let support trigger ordinary payouts on other routes, beyond the refunds this change is meant to allow?",
+    "heat": 72
+  },
+  "ym549p1ln4r57": {
+    "ask": "Can HTML typed into `reason` reach the customer's mail unescaped, and does `send` get a real address when it is handed `order.customerId`?",
+    "heat": 76
+  }
+}

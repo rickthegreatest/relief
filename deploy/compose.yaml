@@ -1,0 +1,28 @@
+# Relief with https and a company sign-in. Put the settings below in a file called .env, then: docker compose up -d
+services:
+  relief:
+    image: ghcr.io/rickthegreatest/relief:latest
+    restart: unless-stopped
+    environment:
+      RELIEF_URL: https://${DOMAIN:?set DOMAIN, such as relief.example.com}
+      RELIEF_PROXY: "true"
+      # github, gitlab, or a list as in the README for Okta, Entra, Google and others
+      RELIEF_LOGIN: ${RELIEF_LOGIN:?say who may come in, see the README}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITLAB_TOKEN: ${GITLAB_TOKEN:-}
+      # An AI that flies ahead, straight through its API
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: [relief:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to relief:3600
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+volumes:
+  relief:
+  caddy:

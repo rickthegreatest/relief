@@ -1,0 +1,11 @@
+node_modules
+.git
+.github
+docs
+test
+proof
+demo
+deploy
+relief.json
+*.db*
+.env*

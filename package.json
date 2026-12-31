@@ -1,0 +1,20 @@
+{
+  "name": "relief",
+  "version": "1.0.0",
+  "description": "See where to look. Every pull request as a landscape: high and hot needs a person, flat and cool does not.",
+  "type": "module",
+  "license": "MIT",
+  "author": "rickthegreatest",
+  "homepage": "https://github.com/rickthegreatest/relief",
+  "repository": { "type": "git", "url": "git+https://github.com/rickthegreatest/relief.git" },
+  "bin": { "relief": "bin/relief.js" },
+  "files": ["bin", "src", "site", "LICENSE"],
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node bin/relief.js",
+    "dev": "DEV=1 node --watch bin/relief.js serve",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-timeout=20000 --test-force-exit \"test/*.test.js\"",
+    "demo": "node demo/make.mjs"
+  },
+  "keywords": ["code-review", "pull-request", "merge-request", "ai", "3d", "threejs", "github", "gitlab", "visualization"]
+}
