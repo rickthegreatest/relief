@@ -21,8 +21,8 @@ No account, no upload. Needs [Node](https://nodejs.org) 22.13 or newer. For priv
 
 ## How it works
 
-1. **You get an answer first.** "11 places need a close look." The rest is small, moved or automatic.
-2. **Press Start.** One place at a time, the important ones first. Every reason stands next to its line. The hill turns green once you had time to read it. Clicking through doesn't count.
+1. **You get an answer first.** "12 places need a close look." The rest shows fewer warning signs.
+2. **Press Start.** One place at a time, the highest hill first. Every reason stands next to its line. The hill turns green once you had time to read it. Clicking through doesn't count.
 3. **Finish.** You see exactly what the author will get, and only then you send it.
 
 That is all you need. And there is more when you want it:
@@ -42,10 +42,11 @@ Keys: `→` next, `←` back, `space` scroll, `f` finish, `Esc` overview. Light 
 - **Nothing is sent until you press Send.** Until then Relief only reads.
 - **Your code stays with you.** It runs on your computer or your server. No tracking.
 - **The review is honest.** It says what was read, and what was not.
+- **It can miss things.** Rules don't see everything, so Relief never says a change is safe.
 
 ## Does it point at the right place?
 
-We took 245 old changes that later needed a fix. In **70%** the trouble was in the first three places. From A to Z, as most tools show it: 29%. [How we measured it, and what it doesn't say](docs/proof.md).
+We took 245 old changes that later needed a fix. In **71%** the trouble was in the first three places Relief shows. From A to Z, as most tools show it: 29%. But about half of all trouble was outside "Read closely", so look at the rest too. [How we measured it, and what it doesn't say](docs/proof.md).
 
 ## Bring your own AI
 
