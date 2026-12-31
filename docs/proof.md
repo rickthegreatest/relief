@@ -20,6 +20,8 @@ We learned from eight projects, compared on four more, and then froze the rules.
 
 Per project, as Relief walks: chi 69% (16 changes), requests 63% (8), express 82% (60), hyper 66% (136). The numbers are the average of the four projects.
 
+After this test we corrected one sign: it took searching in text for running it. We measured again, and the result was 70% and 40% again (hyper went from 66% to 65%). Strictly speaking only the first time was blind.
+
 **Code against code.** Trouble is only known in code, so an order that puts tests and settings last looks clever for free. That is why we also took the test with code places only (157 changes): 68% as Relief walks, 58% biggest first, 30% in any order, 25% from A to Z. So part of the lead over "biggest first" is simply knowing what is code.
 
 ## The other twelve projects
@@ -28,7 +30,7 @@ Relief has learned from these or was compared on them, so they prove less.
 
 | | changes | first three places | after a fifth of the lines |
 |---|---|---|---|
-| fastify, gin, flask, trpc (learned from) | 245 | 75% | 47% |
+| fastify, gin, flask, trpc (learned from) | 245 | 75% | 46% |
 | caddy, hono, httpx, sidekiq (learned from) | 221 | 66% | 41% |
 | echo, starlette, axios, axum (compared on) | 323 | 70% | 43% |
 

@@ -16,7 +16,9 @@ const SIGNS = [
   ['money', 12, 'Touches money', '*', /\b\w*(refund|charge|payout|payment|invoice|price|amount|currency|balance|discount|vat|tax(es)?|checkout|payback)\w*\b/i],
   ['access', 24, 'Changes who may do what', '*', /\b\w*(authoriz|authenticat|permission|isadmin|is_admin|requirestaff|requireuser|requirelogin|require_login|current_user|access_?control|role(s|_id)?\b|session|jwt|oauth|password|cors|csrf|acl\b|sudo)\w*/i],
   ['secret', 42, 'Looks like a secret', '+', SECRET],
-  ['run', 30, 'Runs text as code', '+', /\b(eval|exec|execSync|spawn|popen|system|subprocess|Function)\s*\(|shell\s*=\s*True|pickle\.loads|yaml\.load\(|unserialize\(|deserialize/],
+  /* `/x/.exec(text)` only searches, and in Rust `tokio::spawn(` only does two things at once, so what stands before the word matters */
+  ['run', 30, 'Runs text as code', '+', /(?<![\w$.:>])(eval|exec)\s*\(|\bnew Function\s*\(|\bshell\s*[=:]\s*[Tt]rue\b|\bpickle\.loads?\(|\byaml\.(unsafe_)?load\(|\bunserialize\(|\bMarshal\.load\b/],
+  ['program', 20, 'Starts another program', '+', /(?<![\w$.:>])(execFile|execSync|execFileSync|spawn|spawnSync|popen|system|shell_exec|proc_open)\s*\(|\bsubprocess\.\w+\(|\bos\.(system|popen|exec\w+)\(|\bexec\.Command(Context)?\(|\bCommand::new\(|\bProcessBuilder\(|\bchild_process\.\w+\(/],
   ['page', 24, 'Puts raw text into a page', '+', /innerHTML|dangerouslySetInnerHTML|v-html|document\.write|\|\s*safe\b|html_safe|`\s*<[a-z][^`]*\$\{/],
   ['query', 26, 'Builds a query from text', '+', /^(?!.*\w`\s*(select|insert|update|delete)).*\b(select\s.+\sfrom|insert\s+into|update\s+\w+\s+set|delete\s+from)\b[^;]*(\$\{|["']\s*\+|["']\s*%\s|\.format\(|#\{)/i],
   ['lose', 32, 'Throws data away', '+', /\b(drop\s+(table|column|index|constraint|not\s+null)|truncate\s|delete\s+from|rm\s+-rf|unlink|rmSync|deleteMany|destroy_all|disable\s+trigger)\b/i],
