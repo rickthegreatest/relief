@@ -17,7 +17,7 @@ npx github:rickthegreatest/relief https://github.com/honojs/hono/pull/4000   # o
 npx github:rickthegreatest/relief https://github.com/honojs/hono             # everything that waits
 ```
 
-No account, no upload. Needs [Node](https://nodejs.org) 22.13 or newer. For private code, being signed in with [`gh`](https://cli.github.com) is enough, or set `GITHUB_TOKEN` or `GITLAB_TOKEN`.
+No account, no upload. It opens in your browser. Needs [Node](https://nodejs.org) 22.13 or newer. For private code, being signed in with [`gh`](https://cli.github.com) is enough, or set `GITHUB_TOKEN` or `GITLAB_TOKEN`.
 
 ## How it works
 
@@ -27,7 +27,11 @@ No account, no upload. Needs [Node](https://nodejs.org) 22.13 or newer. For priv
 
 That is all you need. And there is more when you want it:
 
+- **What changed since you last looked.** Come back after new work, and you only see what is new. Your earlier comments stand on top of it.
+- **What others said.** Open conversations from GitHub and GitLab, at the line they are about, and whether the build fails.
+- **What no test runs.** Relief finds the report of your tests by itself, and marks the lines no test touched.
 - **What broke before.** Pink cracks: this line was put there after a bug or an incident. If the change takes it out, you know before it's gone.
+- **Suggest other code.** The author can accept it with one click.
 - **An AI that asks.** It leaves one question at the line it is about. One click makes it your comment. It never approves, and can't make a place look less important.
 - **Together.** Share the link. You see who reads what, and what nobody has read yet.
 - **How it was built,** commit by commit.
@@ -36,17 +40,52 @@ That is all you need. And there is more when you want it:
 
 Keys: `→` next, `←` back, `space` scroll, `f` finish, `Esc` overview. Light or dark, on a phone too, and without 3D if your computer can't or you use a screen reader.
 
+## On every pull request
+
+**GitHub.** Add this file to your project as `.github/workflows/relief.yml`. Every pull request then gets one comment that says where to look, and that stays up to date.
+
+```yaml
+on: pull_request
+permissions: { contents: read, pull-requests: write }
+jobs:
+  relief:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: rickthegreatest/relief@v1
+```
+
+Do your tests make a report? Put this step after them, in the same job, and the comment also says what no test runs. Check out the version of the author, not the merged one: `with: { ref: '${{ github.event.pull_request.head.sha }}' }`. Pull requests from a fork get the answer in the summary of the run, because GitHub doesn't let them write.
+
+**GitLab.** The same, with a `GITLAB_TOKEN` that may use the `api`:
+
+```yaml
+relief:
+  image: node:24
+  rules: [{ if: $CI_MERGE_REQUEST_IID }]
+  script: npx -y github:rickthegreatest/relief --comment "$CI_MERGE_REQUEST_PROJECT_URL/-/merge_requests/$CI_MERGE_REQUEST_IID"
+```
+
+We tried GitHub for real, and GitLab only with a pretend server so far. Something not working? [Tell us](https://github.com/rickthegreatest/relief/issues).
+
+## Let your AI wait for you
+
+Tell Claude Code, Codex or any other agent:
+
+> When you are done, run `npx github:rickthegreatest/relief --wait` and do what my review says. Repeat until I approve.
+
+Relief opens, you read, you press Send. Your AI gets the review, fixes it, and asks you again. The second time you only see what changed.
+
 ## Can I trust it?
 
 - **Fixed rules decide, not an AI.** They are all in [`read.js`](site/lib/read.js).
 - **Nothing is sent until you press Send.** Until then Relief only reads.
-- **Your code stays with you.** It runs on your computer or your server. No tracking.
+- **Your code stays with you.** It runs on your computer or your server. No tracking. Lines that look like a password are never shown to an AI.
 - **The review is honest.** It says what was read, and what was not.
 - **It can miss things.** Rules don't see everything, so Relief never says a change is safe.
 
 ## Does it point at the right place?
 
-We took 245 old changes that later needed a fix. In **71%** the trouble was in the first three places Relief shows. From A to Z, as most tools show it: 29%. But about half of all trouble was outside "Read closely", so look at the rest too. [How we measured it, and what it doesn't say](docs/proof.md).
+We took 220 old changes that later needed a fix, from projects Relief had never seen. In **70%** the trouble was in the first three places Relief shows. From A to Z, as most tools show it: 35%. But three in ten troubled places were outside "Read closely", so look at the rest too. [How we measured it, and what it doesn't say](docs/proof.md).
 
 ## Bring your own AI
 
@@ -87,6 +126,7 @@ docker run -p 3600:3600 -v relief:/data -v ./relief.json:/app/relief.json ghcr.i
 - **Sign in** with GitHub, GitLab, or the address of Okta, Entra, Google, Auth0, Keycloak or any other OpenID Connect service. The address to send people back to is `https://relief.example.com/sign-in/back`.
 - With GitHub or GitLab, everybody sees exactly what they may see there. With another service, give each of `forges` a `token`; then everybody who signs in sees what that key can see.
 - **`incidents`** is how your company writes the number of an incident. Labels such as `bug` and `incident` on a pull request count too.
+- **`buildKey`** lets your build send the report of its tests, so everybody sees what no test runs: `curl -H "Authorization: Bearer $RELIEF_BUILD_KEY" --data-binary @coverage/lcov.info "https://relief.example.com/api/coverage?link=<pull request>&version=<commit>"`. It reads LCOV, Cobertura, JaCoCo, Clover, Go, Istanbul, coverage.py and SimpleCov.
 - **`relief log`** prints who looked at what, and at which version, as a table for whoever has to prove it.
 
 [`deploy/compose.yaml`](deploy/compose.yaml) has https and safe defaults. The `site` folder also works by itself on any web host, for public code.
@@ -97,7 +137,7 @@ Every setting also works from the environment: `forges` is `RELIEF_FORGES`. `"$N
 
 | setting | without it | |
 |---|---|---|
-| `port`, `host` | `3600`, this computer only | with `serve`: the whole network |
+| `port`, `host` | `3600` or the next free one, this computer only | with `serve`: the whole network |
 | `url` | | the public address, needed for signing in |
 | `proxy` | `false` | `true` behind a proxy such as Caddy or nginx |
 | `data` | `~/.relief` | where it remembers what was read and said |
@@ -108,6 +148,7 @@ Every setting also works from the environment: `forges` is `RELIEF_FORGES`. `"$N
 | `sessionHours` | `12` | sign in again after this |
 | `open` | `false` | `true`: private code without signing in, on purpose |
 | `agents` | what is installed | list, or `false` |
+| `buildKey` | | a secret of 16 characters or more, for the reports of your tests |
 | `aiPerHour` | `300` | places an AI may look at per hour |
 | `keepDays` | `0` (forever) | forget notes and progress after this. The record stays |
 | `log` | `text` | or `json` |

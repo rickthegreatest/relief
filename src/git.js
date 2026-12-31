@@ -1,7 +1,8 @@
 /** Everything the map needs, straight from a git folder. Reads only; never touches your files or your branch. */
-import { execFile } from 'node:child_process';
+import { execFile } from 'node:child_process'; import { createHash } from 'node:crypto'; import { lstat, readFile } from 'node:fs/promises'; import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
-import { hunks, parseDiff } from '../site/lib/diff.js';
+import { coverOf, parseCover } from '../site/lib/cover.js';
+import { parseDiff } from '../site/lib/diff.js';
 import { kindOf } from '../site/lib/read.js';
 import { plain, repair } from '../site/lib/fix.js';
 const exec = promisify(execFile);
@@ -34,14 +35,40 @@ async function reach(dir, base, head) {
 }
 /** One changed file as it is now, all of it. Git tells it, so a link in the project can never lead us to another file. */
 export async function whole(dir, path, { base, head } = {}) { const { top, tip, start, dirty } = await reach(dir, base, head), t = await git(top, '--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', '-U1000000', start, ...(dirty ? [] : [tip]), '--', path), f = parseDiff(t)[0]; return f ? f.hunks.flatMap(h => h.lines).filter(l => l.t !== '-').map(l => l.text).slice(0, 20_000) : []; }
+/** Files that git does not know yet. An AI that just wrote them rarely adds them, and nobody has seen them. */
+const MANY = 400, strangers = async top => (await quiet(git(top, 'ls-files', '--others', '--exclude-standard', '-z'))).split('\0').filter(Boolean);
+async function unsaved(top) {
+  const list = await strangers(top), out = [];
+  await pool(list.slice(0, MANY), 8, async path => {
+    const at = join(top, path), is = await lstat(at).catch(() => null); if (!is?.isFile()) return; const f = { path, old: path, status: 'added', hunks: [] }; out.push(f); if (is.size > 1e6) { f.cut = true; f.changes = 1; return; }
+    const data = await readFile(at).catch(() => null); if (!data) { out.pop(); return; } if (data.subarray(0, 8000).includes(0)) { f.binary = true; return; } const l = data.toString('utf8').split('\n'); if (l.at(-1) === '') l.pop(); if (l.length) f.hunks = [{ head: '', lines: l.map((text, i) => ({ t: '+', text: text.replace(/\r$/, ''), b: i + 1 })) }];
+  }); return { files: out.sort((a, b) => (a.path < b.path ? -1 : 1)), more: Math.max(0, list.length - MANY) };
+}
+/** A short mark for how this folder looks now. Another mark means there is something new to see. */
+export async function mark(dir, { base } = {}) {
+  const { top, start } = await reach(dir, base), h = createHash('sha256'); h.update(start).update(await git(top, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', start, '--')); for (const p of (await strangers(top)).slice(0, MANY)) { const s = await lstat(join(top, p)).catch(() => null); h.update(`${p}\0${s?.size}\0${s?.mtimeMs}\0`); } return h.digest('base64url').slice(0, 16);
+}
+
+/** The places where tests leave their report, next to the project and next to each package in it. */
+const REPORTS = ['coverage/lcov.info', 'lcov.info', 'coverage.lcov', 'coverage/coverage-final.json', 'coverage/cobertura-coverage.xml', 'coverage.xml', 'cobertura.xml', 'coverage/coverage.xml', 'coverage.json', 'coverage/clover.xml', 'clover.xml', 'build/logs/clover.xml', 'coverage/.resultset.json', 'coverage.out', 'cover.out', 'c.out', 'target/site/jacoco/jacoco.xml', 'build/reports/jacoco/test/jacocoTestReport.xml', 'target/llvm-cov/lcov.info'];
+/** What the tests ran. Only for files that did not change since the report was made: an old report says things about lines that moved. */
+export async function tested(top, files, given) {
+  const code = files.filter(f => kindOf(f.path) === 'code' && f.hunks.length), dirs = new Set(['']), out = {}; for (const f of code) for (let d = dirname(f.path); d !== '.'; d = dirname(d)) dirs.add(`${d}/`);
+  const list = given ? [given] : [...dirs].slice(0, 300).flatMap(d => REPORTS.map(r => join(top, d + r)));
+  await pool(list, 8, async at => {
+    const is = await lstat(at).catch(() => null); if (given && !is?.isFile()) throw new Error(`Cannot read ${given}`); if (!is?.isFile() || is.size > 80e6) return; const report = parseCover(await readFile(at, 'utf8')); if (given && !report.size) throw new Error(`${given} is not a test report Relief can read. Try LCOV or Cobertura.`);
+    const same = new Set(); await pool(code, 8, async f => { const p = join(top, f.path), s = await lstat(p).catch(() => null); if (!s?.isFile() || s.size > 4e6 || s.mtimeMs > is.mtimeMs + 1000 && !given) return; const now = (await readFile(p, 'utf8').catch(() => '')).split('\n'); if (f.hunks.every(h => h.lines.every(l => l.t !== '+' || (now[l.b - 1] ?? '').replace(/\r$/, '') === l.text))) same.add(f); });
+    for (const [p, c] of Object.entries(coverOf(report, code, f => same.has(f)))) { const o = out[p]; if (!o) { out[p] = c; continue; } const hit = new Set([...o.hit, ...c.hit]); out[p] = { hit: [...hit], miss: [...new Set([...o.miss, ...c.miss])].filter(n => !hit.has(n)) }; }
+  }); return out;
+}
 /** The change from the moment two branches parted. Without `head`: this folder as it is now, saved or not. */
-export async function fromFolder(dir, { base, head, incidents } = {}) {
+export async function fromFolder(dir, { base, head, incidents, coverage } = {}) {
   const { top, tip, start, dirty } = await reach(dir, base, head); base ??= await mainBranch(top);
-  const text = await git(top, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', start, ...(dirty ? [] : [tip]), '--'), files = parseDiff(text); const branch = head ?? (await quiet(git(top, 'rev-parse', '--abbrev-ref', 'HEAD')));
-  const log = (await quiet(git(top, 'log', '--no-merges', '--reverse', '-n', '60', '--format=%H%x1f%ct%x1f%an%x1f%s%x1f%b%x1e', `${start}..${tip}`))).split('\x1e').map(s => s.trim()).filter(Boolean), commits = []; for (const c of log) { const [h, t, who, title, body = ''] = c.split('\x1f'); commits.push({ sha: h.slice(0, 10), when: +t, who, agent: agentOf(who, body), title, files: parseDiff(await git(top, 'show', '--format=', '--no-ext-diff', '--no-textconv', '--no-color', '-M', h)).map(slim) }); }
+  const text = await git(top, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', start, ...(dirty ? [] : [tip]), '--'), files = parseDiff(text), fresh = head ? null : await unsaved(top); if (fresh) files.push(...fresh.files); const branch = head ?? (await quiet(git(top, 'rev-parse', '--abbrev-ref', 'HEAD')));
+  const log = (await quiet(git(top, 'log', '--no-merges', '--reverse', '-n', '60', '--format=%H%x1f%ct%x1f%an%x1f%s%x1f%b%x1e', `${start}..${tip}`))).split('\x1e').map(s => s.trim()).filter(Boolean), commits = []; for (const c of log) { const [h, t, who, title, body = ''] = c.split('\x1f'); commits.push({ sha: h.slice(0, 10), when: +t, who, agent: agentOf(who, body), title, body: body.replace(/^([\w-]+-by|Claude-Session|Change-Id):.*$/gim, '').trim().slice(0, 6000), files: parseDiff(await git(top, 'show', '--format=', '--no-ext-diff', '--no-textconv', '--no-color', '-M', h)).map(slim) }); }
   const names = [...new Set(files.flatMap(f => f.hunks.flatMap(h => h.lines.filter(l => l.t !== ' ').flatMap(l => [...l.text.matchAll(/(?:function|class|interface|type|def|func|fn|const)\s+([A-Za-z_]\w{3,})/g)].map(m => m[1])).concat(/(?:function|class|def|func|fn)\s+([A-Za-z_]\w{3,})/.exec(h.head)?.[1] ?? []))))];
-  const [h, outside] = await Promise.all([history(top, start, files, { incidents }), uses(top, tip, files, names)]);
-  return { title: commits.length === 1 ? commits[0].title : human(branch), repo: top.split('/').at(-1), branch, base, head: tip.slice(0, 10), url: null, files, commits, outside, ...h };
+  const [h, outside, cover] = await Promise.all([history(top, start, files, { incidents }), uses(top, tip, files, names), head ? {} : tested(top, files, coverage)]);
+  return { title: commits.length === 1 && !dirty && !fresh?.files.length ? commits[0].title : human(branch), body: commits.length === 1 ? commits[0].body : '', cover, more: fresh?.more ?? 0, repo: top.split('/').at(-1), branch, base, head: tip.slice(0, 10), url: null, files, commits, outside, ...h };
 }
 export const slim = f => ({ path: f.path, plus: f.hunks.flatMap(h => h.lines.filter(l => l.t === '+' && l.text.trim()).map(l => l.text)) });
 /** Which machine helped to write this commit, by its own account. */
