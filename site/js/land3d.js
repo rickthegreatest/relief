@@ -54,7 +54,7 @@ export function createLand(canvas, { look = 'night', still = matchMedia('(prefer
   const blank = () => { const t = new T.DataTexture(new Uint16Array(GRID * GRID * 4), GRID, GRID, T.RGBAFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; };
   const tex = [blank(), blank()], waves = Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)); let grid = new Float32Array(GRID * GRID * 4), from = grid;
   const mat = new T.ShaderMaterial({ vertexShader: LAND_V, fragmentShader: LAND_F, uniforms: { uA: { value: tex[0] }, uB: { value: tex[1] }, uT: { value: 1 }, uTime: U.uTime, uLite: { value: lite ? 1 : 0 }, uDay: { value: 0 }, uFar: { value: 120 }, uBg: { value: v3('#000') }, uGround: { value: v3('#000') }, uLine: { value: v3('#000') }, uCalm: { value: v3('#000') }, uWave: { value: waves }, uFocus: { value: new T.Vector4(0, 0, 0, 0) } } });
-  const cells = lite ? 191 : 255, land = new T.Mesh(new T.PlaneGeometry(SIZE, SIZE, cells, cells), mat); land.material.side = T.DoubleSide; land.frustumCulled = false; scene.add(land);
+  const cells = lite ? 191 : 255, land = new T.Mesh(new T.PlaneGeometry(SIZE, SIZE, cells, cells), mat); land.material.side = T.DoubleSide; land.frustumCulled = false; land.visible = false; scene.add(land);
   const composer = new T.EffectComposer(gl), bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .55, .6, .62); composer.addPass(new T.RenderPass(scene, cam)); composer.addPass(bloom);
   let hills = [], at = new Map(), state = () => ({}), edge = true, L = LOOK[look], day = look === 'day';
   const view = { x: 0, z: 0, dist: 150, az: 0, el: .78, y: 0 }, goal = { ...view }; let flight = null, morph = null, idle = 0, inset = { left: 0, right: 0, top: 0, bottom: 0 }, W = 1, H = 1, scale = 1, drag = true, sway = true; const HOME = { x: 0, z: 2, dist: 132, az: 0, el: .7 };
@@ -73,7 +73,7 @@ export function createLand(canvas, { look = 'night', still = matchMedia('(prefer
   /* ---- drawing the land again, softly ---- */
   const load = (t, data) => { const a = t.image.data, half = T.DataUtils.toHalfFloat; for (let i = 0; i < data.length; i++) a[i] = half(data[i]); t.needsUpdate = true; };
   function redraw(ms = 900) { const next = fields(hills, state, { edge }); if (still) ms = 0; if (morph) { const t = mat.uniforms.uT.value; for (let i = 0; i < grid.length; i++) from[i] = lerp(from[i], grid[i], t); } else from = grid; grid = next; load(tex[0], from); load(tex[1], grid); morph = ms ? { t0: now(), ms } : null; mat.uniforms.uT.value = ms ? 0 : 1; sparks(); wake(); }
-  function show(list, { state: s = () => ({}), edge: e = true, ms = 1600 } = {}) { hills = list; at = new Map(list.map(p => [p.id, p])); state = s; edge = e; redraw(ms); }
+  function show(list, { state: s = () => ({}), edge: e = true, ms = 1600 } = {}) { hills = list; land.visible = true; at = new Map(list.map(p => [p.id, p])); state = s; edge = e; redraw(ms); }
 
   /* ---- camera ---- */
   const now = () => performance.now();
@@ -81,7 +81,7 @@ export function createLand(canvas, { look = 'night', still = matchMedia('(prefer
   const near = id => { const p = at.get(id); if (!p) return HOME; const out = Math.atan2(p.x, p.z); return { x: p.x, z: p.z, dist: 34 + p.r * 2.4 + p.h * .8, az: clamp(out * .35, -.7, .7), el: .62 }; };
   function aim(t) {
     if (flight) { const k = clamp((t - flight.t0) / flight.ms, 0, 1), e = ease(k), { a, b } = flight; for (const q of ['x', 'z', 'az', 'el']) view[q] = lerp(a[q], b[q], e); view.dist = lerp(a.dist, b.dist, e) + Math.sin(Math.PI * e) * flight.lift; if (k === 1) flight = null; }
-    const s = sway && !still && !flight && !held.size ? Math.min(1, idle / 2500) : 0, az = view.az + Math.sin(U.uTime.value * .11) * .1 * s, el = view.el + Math.sin(U.uTime.value * .083) * .025 * s, fit = Math.max(1, 1.42 / ((W - inset.left - inset.right) / (H - inset.top - inset.bottom))), d = view.dist * (view.dist > 90 ? fit ** .9 : Math.min(fit, 1.35)); view.y = lerp(view.y, ground(view.x, view.z) * .55, .08);
+    const s = sway && !still && !flight && !held.size ? Math.min(1, idle / 2500) : 0, az = view.az + Math.sin(U.uTime.value * .11) * .1 * s, el = view.el + Math.sin(U.uTime.value * .083) * .025 * s, fit = Math.max(1, H / Math.max(120, H - inset.top - inset.bottom), 1.42 * H / Math.max(200, W - inset.left - inset.right)), d = view.dist * (view.dist > 90 ? fit ** .92 : Math.min(fit, lite ? 1.9 : 1.35)); view.y = lerp(view.y, ground(view.x, view.z) * .55, .08);
     cam.position.set(view.x + Math.sin(az) * Math.cos(el) * d, view.y + Math.sin(el) * d, view.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(view.x, view.y, view.z); mat.uniforms.uFar.value = Math.max(d, 60);
     cam.setViewOffset(W, H, (inset.right - inset.left) / 2, (inset.bottom - inset.top) / 2, W, H); cam.updateMatrixWorld();
   }

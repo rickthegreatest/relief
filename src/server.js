@@ -5,7 +5,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createForge, linkOf, parseLink } from '../site/lib/forge.js';
-import { fromFolder } from './git.js';
+import { fromFolder, whole } from './git.js';
 import { createLive } from './live.js';
 import { createLogin, describe } from './login.js';
 import { createScout } from './scout.js';
@@ -38,6 +38,7 @@ export function createRelief(settings, { folder = null, get = fetch, quiet = fal
     'GET here': () => here(true), 'GET change': (who, q) => change(who, linked(q.get('link')), true).then(({ refs, ...c }) => c),
     'GET late': async (who, q) => { const l = linked(q.get('link')), c = await change(who, l); return remember(`late|${scope(who, l)}|${linkOf(l)}|${c.head}`, 600_000, () => forgeFor(who, l).history(c)); },
     'GET grow': async (who, q) => { const l = linked(q.get('link')), c = await change(who, l); return remember(`grow|${scope(who, l)}|${linkOf(l)}|${c.head}`, 600_000, () => forgeFor(who, l).commits(c)); },
+    'GET whole': async (who, q) => { const path = q.get('path') ?? '', l = q.get('link') && linked(q.get('link')), c = l ? await change(who, l) : await here(); need(c.files.some(f => f.path === path && f.status !== 'removed'), 'Only files in this change', 404); return { lines: l ? await forgeFor(who, l).whole(c, path) : await whole(folder.dir, path, { base: folder.base }) }; },
     'GET sea': (who, q) => { const l = linked(q.get('link'), true), f = forgeFor(who, l); return remember(`sea|${scope(who, l)}|${linkOf(l)}`, 120_000, async () => ({ repo: l.repo, list: await f.waiting(l.repo, f.own ? 24 : 8) })); },
     'POST review': async (who, q, b) => {
       const l = linked(b.link), f = forgeFor(who, l), c = await change(who, l); need(['approve', 'comment', 'changes'].includes(b.verdict), 'Approve, comment or changes?'); need(f.own, `Relief needs a key for ${l.host} to send reviews`, 403);

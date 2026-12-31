@@ -2,9 +2,9 @@
 
 **See where to look.**
 
-Every pull request as a landscape. High and hot needs you. Flat and cool doesn't.
+Relief shows which parts of a pull request need you, and why.
 
-![Flying through a change, sped up](docs/relief.gif)
+![Reading a change, sped up](docs/relief.gif)
 
 ```sh
 npx github:rickthegreatest/relief
@@ -19,24 +19,33 @@ npx github:rickthegreatest/relief https://github.com/honojs/hono             # e
 
 No account, no upload. Needs [Node](https://nodejs.org) 22.13 or newer. For private code, being signed in with [`gh`](https://cli.github.com) is enough, or set `GITHUB_TOKEN` or `GITLAB_TOKEN`.
 
-## What you can do
+## How it works
 
-- **Fly.** One key takes you through a change in the best order, one place at a time. A place cools down while you read it. Clicking through is not reading, so then it stays hot.
-- **See what broke before.** Pink cracks: this line was put there after a bug or an incident. If the change takes it out, you know before it's gone.
-- **Send an AI ahead.** It leaves one question on every hill. It can make a hill higher, never lower, and it never approves.
-- **Go together.** Share the link. You see where everybody is, what has been read, and what nobody looked at yet.
-- **Watch it grow,** commit by commit.
-- **See what leans on it.** Lines of light run to the places that use this code.
-- **Skim what is safe to skim.** Moved, renamed, tidied up and machine-written code lies flat.
-- **Finish** with a review that goes back to GitHub or GitLab, and says honestly what was looked at.
+1. **You get an answer first.** "11 places need a close look." The rest is small, moved or automatic.
+2. **Press Start.** One place at a time, the important ones first. Every reason stands next to its line. The hill turns green once you had time to read it. Clicking through doesn't count.
+3. **Finish.** You see exactly what the author will get, and only then you send it.
 
-`→` next, `←` back, `space` scroll and then next, `l` list, `b` broke before, `f` finish, `Esc` map. Everything also works as a plain list, without 3D.
+That is all you need. And there is more when you want it:
 
-## Is the heat right?
+- **What broke before.** Pink cracks: this line was put there after a bug or an incident. If the change takes it out, you know before it's gone.
+- **An AI that asks.** It leaves one question at the line it is about. One click makes it your comment. It never approves, and can't make a place look less important.
+- **Together.** Share the link. You see who reads what, and what nobody has read yet.
+- **How it was built,** commit by commit.
+- **Who uses this,** also outside the change.
+- **More of the file,** when a few lines are not enough.
 
-We took 245 old changes that later needed a repair. In **70%** the trouble was in the three hottest places. From A to Z, as most tools show it: 29%. [How we measured it, and what it doesn't say](docs/proof.md).
+Keys: `→` next, `←` back, `space` scroll, `f` finish, `Esc` overview. Light or dark, on a phone too, and without 3D if your computer can't or you use a screen reader.
 
-The heat needs no AI. It is a set of plain rules, and every hill says why it is hot.
+## Can I trust it?
+
+- **Fixed rules decide, not an AI.** They are all in [`read.js`](site/lib/read.js).
+- **Nothing is sent until you press Send.** Until then Relief only reads.
+- **Your code stays with you.** It runs on your computer or your server. No tracking.
+- **The review is honest.** It says what was read, and what was not.
+
+## Does it point at the right place?
+
+We took 245 old changes that later needed a fix. In **70%** the trouble was in the first three places. From A to Z, as most tools show it: 29%. [How we measured it, and what it doesn't say](docs/proof.md).
 
 ## Bring your own AI
 
