@@ -8,7 +8,7 @@ inputs:
   coverage:
     description: The report of your tests, such as coverage/lcov.info. Without it, Relief looks in the usual places
   url:
-    description: The address of your own Relief, if you have one
+    description: The address of your own Relief. Leave it out if you have none
   incidents:
     description: How your company writes the number of an incident, such as OPS-\d+
 runs:

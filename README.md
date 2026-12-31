@@ -65,6 +65,8 @@ relief:
   script: npx -y github:rickthegreatest/relief --comment "$CI_MERGE_REQUEST_PROJECT_URL/-/merge_requests/$CI_MERGE_REQUEST_IID"
 ```
 
+We tried GitHub for real, and GitLab only with a pretend server so far. Something not working? [Tell us](https://github.com/rickthegreatest/relief/issues).
+
 ## Let your AI wait for you
 
 Tell Claude Code, Codex or any other agent:
