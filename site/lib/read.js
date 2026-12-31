@@ -7,13 +7,15 @@ const KIND = [
   ['test', /(^|\/)(tests?|specs?|__tests__|e2e|cypress|testdata|fixtures)\/|[._-](test|spec)\.[a-z]+$|(^|\/)test_[^/]+$|(Test|Tests|Spec)\.[a-z]+$/], ['flow', /(^|\/)(\.github\/workflows|\.circleci|\.buildkite)\/|(^|\/)(\.gitlab-ci\.yml|Jenkinsfile|Dockerfile[^/]*|docker-compose[^/]*|.*\.tf|azure-pipelines\.yml)$/i],
   ['data', /(^|\/)(migrations?|migrate|schema)\/|\.(sql|prisma)$/i], ['docs', /\.(md|mdx|rst|txt|adoc)$|(^|\/)(docs?|LICENSE|CHANGELOG)(\/|$)/i], ['image', /\.(png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|mp4|pdf|lottie)$/i], ['style', /\.(css|scss|sass|less|styl)$/i], ['packages', /(^|\/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|Cargo\.toml|go\.mod|Gemfile|pom\.xml|build\.gradle(\.kts)?|composer\.json|.*\.csproj)$/], ['settings', /\.(ya?ml|toml|ini|env[^/]*|json|jsonc|properties|conf)$/i],
 ];
+/** Something that looks like a key or a password. An AI never gets to see such a line. */
+export const SECRET = /(api[_-]?key|secret|token|passwd|password)["']?\s*[:=]\s*["'][A-Za-z0-9_\-/+=]{16,}["']|-----BEGIN [A-Z ]*PRIVATE KEY|\b(AKIA|ghp_|gho_|sk_live_|xox[bp]-)[A-Za-z0-9]{8,}/i;
 export const kindOf = p => KIND.find(([, r]) => r.test(p))?.[0] ?? 'code';
 
 /* [what it is, points, what we say, where it counts: + added, - removed, * both, pattern] */
 const SIGNS = [
   ['money', 12, 'Touches money', '*', /\b\w*(refund|charge|payout|payment|invoice|price|amount|currency|balance|discount|vat|tax(es)?|checkout|payback)\w*\b/i],
   ['access', 24, 'Changes who may do what', '*', /\b\w*(authoriz|authenticat|permission|isadmin|is_admin|requirestaff|requireuser|requirelogin|require_login|current_user|access_?control|role(s|_id)?\b|session|jwt|oauth|password|cors|csrf|acl\b|sudo)\w*/i],
-  ['secret', 42, 'Looks like a secret', '+', /(api[_-]?key|secret|token|passwd|password)["']?\s*[:=]\s*["'][A-Za-z0-9_\-/+=]{16,}["']|-----BEGIN [A-Z ]*PRIVATE KEY|\b(AKIA|ghp_|gho_|sk_live_|xox[bp]-)[A-Za-z0-9]{8,}/],
+  ['secret', 42, 'Looks like a secret', '+', SECRET],
   ['run', 30, 'Runs text as code', '+', /\b(eval|exec|execSync|spawn|popen|system|subprocess|Function)\s*\(|shell\s*=\s*True|pickle\.loads|yaml\.load\(|unserialize\(|deserialize/],
   ['page', 24, 'Puts raw text into a page', '+', /innerHTML|dangerouslySetInnerHTML|v-html|document\.write|\|\s*safe\b|html_safe|`\s*<[a-z][^`]*\$\{/],
   ['query', 26, 'Builds a query from text', '+', /^(?!.*\w`\s*(select|insert|update|delete)).*\b(select\s.+\sfrom|insert\s+into|update\s+\w+\s+set|delete\s+from)\b[^;]*(\$\{|["']\s*\+|["']\s*%\s|\.format\(|#\{)/i],
@@ -31,14 +33,20 @@ const DEF = /(?:(?:^|[\s(])(?:function\*?|class|interface|type|enum|struct|trait
 /* a map that says "skim this" is a good place to hide something, so these two count everywhere, also in files made by a machine */
 const UNSEEN = /[\u202A-\u202E\u2066-\u2069\u200B\u2060]|[^\s]\uFEFF|[\u{E0001}-\u{E007F}]/u, ELSEWHERE = /(?:resolved"?:?\s*"?|url\s*=\s*"|tarball:\s*|source\s*=\s*"(?:registry|git)\+)(?:git\+)?(?:https?|ssh|git):\/\/(?:[^@/"\s]+@)?([^/"\s]+)/, USUAL = /:\/\/(registry\.npmjs\.org|registry\.yarnpkg\.com|npm\.pkg\.github\.com|files\.pythonhosted\.org|pypi\.org|github\.com\/rust-lang\/crates\.io-index|index\.crates\.io|repo\.packagist\.org|api\.github\.com\/repos)\b/;
 /* branches, loops, waiting, falling back: every one is a way it can go wrong */
-const TURN = /\b(if|else if|elif|elsif|unless|for|while|switch|case|when|match|catch|except|rescue|await|select|goto|defer)\b|\?\.|&&|\|\||\?\?|\s\?\s|\[[^\]'"]*[-+][^\]]*\]|\breturn (nil|null|None|undefined)\b/;
-/* how much each thing counts; set on old changes of four projects, tested on four others (see docs/proof.md) */
-/** From here on it says: read this closely. Chosen on the four projects we tuned with, see docs/proof.md. */
+const TURN = /\b(if|else if|elif|elsif|unless|for|while|loop|switch|case|when|match|catch|except|rescue|await|select|goto|defer)\b|\?\.|\?[;)]|&&|\|\||\?\?|\s\?\s|\[[^\]'"]*[-+][^\]]*\]|\breturn (nil|null|None|undefined)\b/;
+/** From here on it says: read this closely. Chosen on old projects, see docs/proof.md. */
 export const CLOSE = 30, OVER = 15;
 export const levelOf = s => s.quiet || s.heat < OVER ? 'skim' : s.heat >= CLOSE ? 'close' : 'over';
 /** The way through a change: what needs you most comes first. What is equally high stays in reading order. The exam in proof/ walks the same way. */
 export function walk(map) { const at = new Map(map.spots.map(s => [s.id, s])), step = { close: 0, over: 1, skim: 2 }; return map.chapters.flatMap(c => c.spots).sort((a, b) => step[levelOf(at.get(a))] - step[levelOf(at.get(b))] || at.get(b).heat - at.get(a).heat); }
-export const W = { signs: .5, size: .5, sizeMax: 14, turn: 4, turnMax: 26, past: 4, pastMax: 12, code: 10 };
+/**
+ * How much each thing counts in code. Learned from old changes that later needed a fix, and tried on projects that were kept apart (docs/proof.md).
+ * Twice as long is not twice as risky, so `size`, `turns` (if, loops, waiting) and `calls` count less and less. `deep` counts per step inwards.
+ */
+export const W = { base: -4, size: 7.7, turns: 2.2, calls: 4.3, deep: 3.8, past: 3.2, example: -7.5, signs: .35 };
+const CALL = /\w\s*\(/g, more = Math.log1p, inwards = t => Math.min(6, /^\s*/.exec(t)[0].replace(/\t/g, '    ').length / 4), EXAMPLE = /(^|\/)(examples?|demos?|bench\w*|scripts?|docs?)\//i;
+/** One line of this can do harm, so it always gets a close look, however short it is. */
+const GRAVE = /^(secret|lose|run|query|page|power|undo)$/;
 const tight = s => s.replace(/\s+/g, ''), human = s => { s = s.replace(/\.[a-z0-9]+$/i, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\-./]+/g, ' ').trim().toLowerCase(); return s && s[0].toUpperCase() + s.slice(1); };
 const near = (a, b) => { const x = new Set(a.match(WORD) ?? []), y = new Set(b.match(WORD) ?? []); if (!x.size || !y.size) return 0; let n = 0; x.forEach(w => { if (y.has(w)) n++; }); return n / Math.max(x.size, y.size); };
 
@@ -67,17 +75,18 @@ function renames(files) {
 /**
  * `past(path)` tells what was repaired in a file before: [{ when, title, loud }].
  * `scars(path)` tells which lines (by their old number) were put there by a repair: Map of line to { title, when, loud, sha }.
+ * `cover(path)` tells which new lines a test ran, and which not: { hit: [lines], miss: [lines] }. Without a report we say nothing.
  */
-export function read(files, { limit = 170, past = () => [], scars = () => null } = {}) {
+export function read(files, { limit = 170, past = () => [], scars = () => null, cover = () => null } = {}) {
   const moved = moves(files), named = renames(files), all = files.map(f => f.hunks.flatMap(h => h.lines)), added = new Set(all.flat().filter(l => l.t === '+').map(l => tight(l.text)));
   const testsTouched = files.filter(f => kindOf(f.path) === 'test').map(f => f.path.toLowerCase()); let spots = [];
   files.forEach((f, fi) => { f.kind = kindOf(f.path); if (f.kind !== 'lock' && all[fi].some(l => l.t === '+' && l.text.length > 3000)) f.kind = 'made'; f.add = all[fi].filter(l => l.t === '+').length; f.del = all[fi].filter(l => l.t === '-').length; let parts = cut(f); if (!parts.length) parts = [{ head: '', lines: [] }]; parts.forEach((p, i) => spots.push({ id: `${fi}-${i}`, file: fi, path: f.path, ...p })); });
   if (spots.length > limit) { const by = new Map(); spots.forEach(s => { const o = by.get(s.file); if (o) o.lines = [...o.lines, ...s.lines]; else by.set(s.file, { ...s }); }); spots = [...by.values()]; }
-  for (const s of spots) judge(s, files[s.file], added, testsTouched, past(files[s.file].old ?? s.path) ?? [], scars(files[s.file].old ?? s.path));
+  for (const s of spots) judge(s, files[s.file], added, testsTouched, past(files[s.file].old ?? s.path) ?? [], scars(files[s.file].old ?? s.path), cover(s.path));
   const { chapters, links } = order(spots, files); return { files: files.map(({ hunks, ...f }) => f), spots, chapters, links, moves: moved, names: named, sum: { files: files.length, add: files.reduce((n, f) => n + f.add, 0), del: files.reduce((n, f) => n + f.del, 0), peaks: spots.filter(s => s.heat >= CLOSE).length, quiet: spots.filter(s => s.quiet).length, spots: spots.length } };
 }
 
-function judge(s, f, added, tests, past, scars) {
+function judge(s, f, added, tests, past, scars, cover) {
   const lines = s.lines.map(l => (l.text.length > 500 ? { ...l, text: l.text.slice(0, 500) } : l)), diff = lines.filter(l => l.t !== ' '), real = diff.filter(l => !l.moved && l.text.trim()), plus = real.filter(l => l.t === '+'), minus = real.filter(l => l.t === '-'); s.add = diff.filter(l => l.t === '+').length; s.del = diff.length - s.add; s.why = [];
   const first = diff[0], last = diff.at(-1); s.line = first ? first.b ?? first.a : 1; s.end = last ? last.b ?? last.a : 1; s.defs = [...new Set([...diff.map(l => l.text), s.head].flatMap(t => [...t.matchAll(DEF)].map(m => m[1])))].filter(w => !/^(the|and|for|not|exists|return|async|await|this|that|new)$/i.test(w)).slice(0, 12);
   const sly = diff.find(l => l.t === '+' && UNSEEN.test(l.text)), far = f.kind === 'lock' && diff.find(l => l.t === '+' && ELSEWHERE.test(l.text) && !USUAL.test(l.text)); if (sly || far) { const l = sly ?? far; s.why.push({ kind: sly ? 'unseen' : 'address', say: sly ? 'Has characters you cannot see' : 'A package from an unusual address', line: l.b, side: '+', ...(far ? { more: ELSEWHERE.exec(far.text)[1] } : {}) }); s.heat = sly ? 88 : 72; return; }
@@ -94,10 +103,18 @@ function judge(s, f, added, tests, past, scars) {
   for (const m of minus) { if (COMMENT.test(m.text)) continue; const p = plus.find(p => p.text !== m.text && tight(p.text).replace(NUMBERS, '#') === tight(m.text).replace(NUMBERS, '#')); if (!p) continue; const a = m.text.match(NUMBERS) ?? [], b = p.text.match(NUMBERS) ?? [], i = a.findIndex((x, k) => x !== b[k]); if (i >= 0) say('number', /max|min|limit|timeout|ttl|rate|price|amount|retry|size|allow|enabled|per_?day/i.test(p.text) ? 34 : 18, 'One value changed', p, `${a[i]} → ${b[i]}`); }
   if (f.kind === 'packages') { const n = plus.find(l => /["'][@\w./-]+["']\s*:\s*["'][\^~\d*]|^[\w.-]+\s*(==|>=|=)/.test(l.text.trim())); if (n) say('package', 26, 'A new package', n, /["']?([@\w./-]+)/.exec(n.text.trim())?.[1]); } if (f.kind === 'flow') say('flow', 14, 'Changes how it goes live', real[0]); if (f.kind === 'data' && !s.why.length) say('data', 14, 'Changes stored data', real[0]);
   const turns = f.kind === 'code' ? plus.filter(l => !COMMENT.test(l.text) && TURN.test(l.text)).length : 0; if (turns >= 5) say('logic', 0, 'Many ways through the code', plus.find(l => TURN.test(l.text)), `${turns} branches`); if (past.length && f.kind === 'code' && !s.scar) say('before', 0, past.some(p => p.loud) ? 'It went wrong here before' : 'Fixed before', plus[0] ?? minus[0], past.length > 1 ? `${past.length} times` : past[0].title);
-  const stem = f.path.split('/').at(-1).replace(/\.[^.]+$/, '').toLowerCase(); if (f.kind === 'code' && plus.length > 14 && !tests.some(t => t.includes(stem))) say('untested', 8, 'No test came along', plus[0]);
-  const old = s.why.reduce((n, w) => n + (w.kind === 'undo' || w.kind === 'beside' ? w.points : 0), 0), signs = s.why.reduce((n, w) => n + w.points, 0) - old, points = f.kind === 'code' ? old + signs * W.signs + Math.min(W.sizeMax, plus.length * W.size) + Math.min(W.turnMax, turns * W.turn) + Math.min(W.pastMax, past.length * W.past) + W.code : signs + Math.min(14, real.length * .22); s.heat = Math.max(5, Math.min(99, Math.round(100 * (1 - Math.exp(-points / (test ? 90 : 72))))));
+  const stem = f.path.split('/').at(-1).replace(/\.[^.]+$/, '').toLowerCase(); const alone = f.kind === 'code' && plus.length > 14 && !tests.some(t => t.includes(stem)); if (alone && !cover) say('untested', 8, 'No test came along', plus[0]);
+  /* a report of the tests knows better than we do. It can make a place higher, and never lower */
+  if (cover && f.kind === 'code') { const miss = new Set(cover.miss), bare = plus.filter(l => miss.has(l.b) && !COMMENT.test(l.text)); if (bare.length) { s.bare = bare.map(l => l.b); say('bare', Math.min(34, 12 + bare.length * 2), 'No test runs this', bare[0], bare.length > 1 ? `${bare.length} lines` : undefined); } }
+  const old = s.why.reduce((n, w) => n + (w.kind === 'undo' ? w.points : 0), 0), signs = s.why.reduce((n, w) => n + w.points, 0) - old + (alone && cover ? 8 : 0), body = plus.filter(l => !COMMENT.test(l.text)).map(l => l.text);
+  const calls = body.reduce((n, t) => n + (t.match(CALL)?.length ?? 0), 0), deep = Math.max(0, ...body.map(inwards));
+  const shape = W.base + W.size * more(body.length) + W.turns * more(turns) + W.calls * more(calls) + W.deep * deep + W.past * Math.min(3, past.length) + (EXAMPLE.test(f.path) ? W.example : 0);
+  const points = f.kind === 'code' ? old + signs * W.signs + Math.max(0, shape) : signs + Math.min(14, real.length * .22); s.heat = Math.max(5, Math.min(99, Math.round(100 * (1 - Math.exp(-points / (test ? 90 : 72))))));
+  if (!test && s.why.some(w => GRAVE.test(w.kind) && w.points > 20)) s.heat = Math.max(s.heat, CLOSE);
   /* a check that goes away with nothing in its place needs a person, however small the change is */
   if (f.kind === 'code' && s.why.some(w => w.kind === 'check') && !plus.some(l => CHECK.test(l.text) && !COMMENT.test(l.text))) s.heat = Math.max(s.heat, CLOSE);
+  /* nothing special stands out, only what the code looks like. Then say that, because nobody should wonder why they are here */
+  if (f.kind === 'code' && !s.why.length && s.heat >= OVER) say('shape', 0, body.length >= 12 ? 'A lot of new code' : calls >= 5 ? 'Calls a lot of other code' : deep >= 3 ? 'Deeply nested' : turns ? 'Makes a decision' : 'New code', plus.find(l => !COMMENT.test(l.text)) ?? real[0], body.length >= 12 ? `${body.length} lines` : undefined);
   s.why.sort((a, b) => b.points - a.points); s.why = s.why.slice(0, 5).map(({ points, ...w }) => w);
 }
 

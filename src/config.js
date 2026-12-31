@@ -10,6 +10,7 @@ export const SETTINGS = {
   port: [num, 3600, 'a number'], host: [str, '', 'an address'], url: [or(url, v => v === ''), '', 'your public web address'], proxy: [yes, false, 'true or false'], data: [str, '~/.relief', 'a folder'],
   forges: [list, [], 'a list of { "at", "kind", "token" }'], only: [list, [], 'a list such as "github.com/acme/*"'], incidents: [pattern, '', 'a pattern such as "OPS-\\\\d+"'],
   login: [or(list, obj, str), null, 'github, gitlab, or the address of your sign-in service'], sessionHours: [num, 12, 'a number'], open: [yes, false, 'true or false'],
+  buildKey: [v => str(v) && (!v || v.length >= 16), '', 'a long secret, 16 characters or more'],
   agents: [or(list, v => v === false), null, 'a list of agents, or false'], aiPerHour: [num, 300, 'a number'], keepDays: [num, 0, 'a number of days'], log: [v => ['text', 'json'].includes(v), 'text', 'text or json'],
 };
 const read = v => { try { return JSON.parse(v); } catch { return v; } };

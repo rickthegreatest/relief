@@ -1,0 +1,14 @@
+name: relief
+on: pull_request
+permissions: { contents: read, pull-requests: write }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ github.event.pull_request.head.sha }}' }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: mkdir -p coverage && node --test --experimental-test-coverage --test-timeout=20000 --test-force-exit --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info "test/*.test.js"
+      - uses: ./

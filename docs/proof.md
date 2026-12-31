@@ -7,56 +7,70 @@ We asked the past. In open source you can see which change was repaired later, a
 3. Draw the map of that older change, as it was on the day. Only repairs from before that day are known to the map.
 4. Walk through it the way Relief does, and look whether the trouble was in one of the first three places.
 
-We tuned the heat on four projects (caddy, hono, httpx, sidekiq), and then took the exam on four others.
+## The blind test
 
-| 245 changes from fastify, gin, flask and trpc | trouble in the first three places | trouble found after a fifth of the lines |
+We learned from eight projects, compared on four more, and then froze the rules. Only after that we fetched four projects that Relief had never seen, and took the test once.
+
+| 220 changes from chi, requests, express and hyper | trouble in the first three places | trouble found after a fifth of the lines |
 |---|---|---|
-| **As Relief walks** | **71%** | **47%** |
-| Biggest first | 45% | 10% |
-| Any order | 30% | 23% |
-| A to Z | 29% | 33% |
+| **As Relief walks** | **70%** | **40%** |
+| Biggest first | 49% | 11% |
+| A to Z | 35% | 28% |
+| Any order | 30% | 20% |
 
-Per project, as Relief walks: fastify 71% (79 changes), gin 65% (37), flask 81% (31), trpc 67% (98). The numbers are the average of the four projects.
+Per project, as Relief walks: chi 69% (16 changes), requests 63% (8), express 82% (60), hyper 66% (136). The numbers are the average of the four projects.
 
-On the four projects we tuned on it was 64% and 40%.
+**Code against code.** Trouble is only known in code, so an order that puts tests and settings last looks clever for free. That is why we also took the test with code places only (157 changes): 68% as Relief walks, 58% biggest first, 30% in any order, 25% from A to Z. So part of the lead over "biggest first" is simply knowing what is code.
+
+## The other twelve projects
+
+Relief has learned from these or was compared on them, so they prove less.
+
+| | changes | first three places | after a fifth of the lines |
+|---|---|---|---|
+| fastify, gin, flask, trpc (learned from) | 245 | 75% | 47% |
+| caddy, hono, httpx, sidekiq (learned from) | 221 | 66% | 41% |
+| echo, starlette, axios, axum (compared on) | 323 | 70% | 43% |
+
+The rules before these scored 71%, 64% and 64% there, and 64% on the four projects of the blind test.
 
 ## The three words
 
-How much is under each word, and how much of the trouble? The same 245 changes:
+How much is under each word, and how much of the trouble? The 220 changes of the blind test:
 
 | | of all places | of all changed lines | of all trouble |
 |---|---|---|---|
-| **Read closely** | 18% | 32% | 47% |
-| **Look over** | 21% | 8% | 36% |
-| **Skim** | 60% | 60% | 17% |
+| **Read closely** | 38% | 68% | 71% |
+| **Look over** | 20% | 6% | 18% |
+| **Skim** | 42% | 26% | 11% |
 
-So "Read closely" is where to start, not where to stop. About half of the trouble was somewhere else, and one in six was even under "Skim". That is why Relief never says that a change is safe.
+These four projects have large changes in code, so a lot is under "Read closely". On the other twelve it was 32% to 54% of the lines, with 51% to 69% of the trouble.
 
-We chose the bar for "Read closely" on the four projects we tuned on. There it holds 61% of the trouble.
+So "Read closely" is where to start, not where to stop. Three in ten troubled places were somewhere else, and one in nine was even under "Skim". That is why Relief never says that a change is safe.
 
 ## What this does not say
 
 - It says where trouble was *in changes that had trouble*. It does not say that a change is good or bad.
-- It measures the heat without AI. We did not measure what the questions of an AI add.
+- It measures the heat without AI and without a test report. We did not measure what those add.
 - It does not show that people find more bugs with Relief. That needs a test with people, and nobody has done one.
 - Repairs are recognised by their title, so some are missed and some are not really repairs. A repair can also replace a line that was fine. This is a known weakness of the method.
 - Only changes with at least two files and five places count. With fewer, the order hardly matters.
-- After the first exam we made small changes to the signals (access, stored data, old repairs, hidden characters) and took it again. The result was the same. Later we set the bar for "Read closely" lower, made every check that disappears count, and let Relief walk from high to low; then we took it again. Strictly speaking only the first time was a blind test.
-- Eight open source projects are not your company.
+- chi and requests had few changes that count, so their own percentages say little.
+- Sixteen open source projects are not your company.
 
 ## What we learned
 
-- Code with many decisions in it (`if`, loops, waiting for something) predicts trouble best.
-- Alarming words such as "password" predict little by themselves. They are there because the damage is bigger, not because the chance is.
-- Knowing what broke before hardly makes the order better: 69% without it, 71% with it. We show it for another reason: whoever removes a line should know why it was there.
+- How much code there is, how deep it is nested and how much it calls predict trouble best. Twice as long is not twice as risky.
+- Alarming words such as "password" do not predict trouble at all. Without them the blind test would even give 74%. They are there because the damage is bigger, not because the chance is.
+- Knowing what broke before hardly makes the order better: 70% with it and 70% without it in the blind test. We show it for another reason: whoever removes a line should know why it was there.
 
 ## Do it yourself
 
 ```sh
 mkdir past && cd past
-for p in fastify/fastify gin-gonic/gin pallets/flask trpc/trpc; do git clone --bare --single-branch https://github.com/$p.git; done
-cd .. && for p in fastify gin flask trpc; do node proof/trace.mjs past/$p.git 260; done
-node proof/exam.mjs past fastify gin flask trpc
+for p in go-chi/chi psf/requests expressjs/express hyperium/hyper; do git clone --bare --single-branch https://github.com/$p.git; done
+cd .. && for p in chi requests express hyper; do node proof/trace.mjs past/$p.git 260; done
+node proof/exam.mjs past chi requests express hyper
 ```
 
-Newer commits give slightly other numbers. Ours were made at fastify `cacaf30e2d`, gin `151065a00e`, flask `49943b5a94` and trpc `a2e9af9e10`.
+Newer commits give slightly other numbers. Ours were made at chi `7a71d40988`, requests `c184a0aa73`, express `2b40687138` and hyper `600df4ee23`. The others: fastify `cacaf30e2d`, gin `151065a00e`, flask `49943b5a94`, trpc `a2e9af9e10`, echo `207d69645f`, starlette `a82d635405`, axios `e9c14fc86c` and axum `1332785350`.

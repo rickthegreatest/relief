@@ -5,4 +5,4 @@ const LOUD = /\b(incident|post-?mortem|outage|hot-?fix|revert|rollback|sev-?[0-3
 /** null, 'fix', or 'incident' when the words say it hurt people. `more` is a pattern of your own, such as "OPS-\\d+". */
 export function repair(title, more) { if (more && new RegExp(more, 'i').test(title)) return 'incident'; if (/^merge /i.test(title) || !FIX.test(title) || SMALL.test(title)) return null; return LOUD.test(title) ? 'incident' : 'fix'; }
 /** "fix(refunds): stop paying twice (#212)" reads better as "Stop paying twice". */
-export const plain = t => { const s = t.replace(/^(\w+)(\([^)]*\))?!?:\s*/, '').replace(/\s*\(#\d+\)\s*$/, '').replace(/^revert\s+"(.+)"$/i, 'Undone: $1').trim(); return s ? s[0].toUpperCase() + s.slice(1) : t; };
+export const plain = t => { const s = t.replace(/^(\w+)(\([^)]*\))?!?:\s*/, '').replace(/\s*\(#\d+\)\s*…?\s*$/, '').replace(/^revert\s+"(.+)"$/i, 'Undone: $1').trim(); return s ? s[0].toUpperCase() + s.slice(1) : t; };
