@@ -12,7 +12,8 @@ const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 /* ---- start ---- */
 start().catch(e => { console.error(e); fail(e.message); });
 async function start() {
-  app.server = /^http/.test(location.protocol) ? await fetch('./api/me').then(r => r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null).catch(() => null) : null; if (app.server?.signIn) { location.href = `./sign-in?to=${encodeURIComponent(location.pathname + location.search)}`; return; }
+  /* in the browser extension there is no server to ask. Wait either way: the rest of this file has to be there first */
+  app.server = await (/^http/.test(location.protocol) ? fetch('./api/me').then(r => r.ok && /json/.test(r.headers.get('content-type')) ? r.json() : null).catch(() => null) : null); if (app.server?.signIn) { location.href = `./sign-in?to=${encodeURIComponent(location.pathname + location.search)}`; return; }
   land = createLand($('#land'), { look: look() }); document.body.classList.toggle('flat', !land); if (land) Object.assign(land.HOME, { dist: 122, z: 7 }); fit();
   const raw = await source(); if (!raw.files.length) throw new Error('There is nothing in this change yet.'); fill($('.wait'), h('p', 'Looking at what broke here before…')); const { late, known } = await enrich(raw);
   c = open(raw); const kept = keep.get(`at:${key}`, null); if (kept) { app.seen = new Set(kept.seen); app.notes = kept.notes ?? []; app.words = kept.words ?? ''; } app.went = !!kept?.went; app.known = kept && (app.went || kept.seen.length || kept.notes?.length) ? kept.known ?? null : marks(c); since(c, app.known, app.seen); settle(c, app.notes); remember(); grown = growth(c);
