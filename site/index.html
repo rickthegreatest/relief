@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com https://gitlab.com; base-uri 'none'; form-action 'self'">
-<title>Relief: see where to look</title>
-<meta name="description" content="Relief shows which parts of a pull request need you, and why. Free and open source."><meta name="theme-color" content="#070c11">
-<meta property="og:title" content="Relief: see where to look"><meta property="og:description" content="Which parts of a pull request need you, and why. Free and open source."><meta property="og:type" content="website">
+<title>Well Spotted: see where to look</title>
+<meta name="description" content="Well Spotted shows which parts of a pull request need you, and why. Free and open source."><meta name="theme-color" content="#070c11">
+<meta property="og:title" content="Well Spotted: see where to look"><meta property="og:description" content="Which parts of a pull request need you, and why. Free and open source."><meta property="og:type" content="website">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml"><script src="./js/look.js"></script><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./home.css"><script type="module" src="./js/home.js"></script>
 </head>
 <body class="home">
 <canvas id="land" aria-hidden="true"></canvas><div id="tags" aria-hidden="true"></div>
-<header class="bar"><a class="logo" href="./"><img src="./favicon.svg" alt="" width="32" height="32"><span>Relief</span></a><nav><a href="https://github.com/rickthegreatest/relief">GitHub</a><button class="round" id="look" aria-label="Light or dark"></button><a class="btn" href="#get">Get it</a></nav></header>
+<header class="bar"><a class="logo" href="./"><img src="./favicon.svg" alt="" width="32" height="32"><span>Well Spotted</span></a><nav><a href="https://github.com/rickthegreatest/well-spotted">GitHub</a><button class="round" id="look" aria-label="Light or dark"></button><a class="btn" href="#get">Get it</a></nav></header>
 <main>
 <section data-scene="hero" class="hero"><div>
   <h1>See where to look.</h1>
-  <p>Relief shows which parts of a pull request need you, and why.</p>
+  <p>Well Spotted shows which parts of a pull request need you, and why.</p>
   <form id="open"><input name="link" aria-label="Link to a pull request or a project" placeholder="Link to a pull request" autocomplete="off" spellcheck="false" inputmode="url"><button class="btn main">Open</button></form>
   <p class="try"><a href="./map.html?example=refunds">Or try the example</a></p>
   <ul class="ticks"><li>Free and open source</li><li>No account</li><li>AI only if you want it</li></ul>
@@ -28,19 +28,19 @@
 <section data-scene="sea"><div><h2>Start with the right one.</h2><p>Paste a link to a project, and see everything that waits.</p></div></section>
 <section data-scene="proof" class="wide"><div>
   <h2>Don’t just believe us.</h2>
-  <p>We took 220 real changes that later needed a fix, from projects Relief had never seen. How often was the trouble in the first three places you’d look?</p>
-  <dl class="bars"><div><dt>With Relief</dt><dd data-n="70"><i></i>70%</dd></div><div class="dull"><dt>From A to Z, as most tools show it</dt><dd data-n="35"><i></i>35%</dd></div><div class="dull"><dt>In any order</dt><dd data-n="30"><i></i>30%</dd></div></dl>
-  <p class="soft"><a href="https://github.com/rickthegreatest/relief/blob/main/docs/proof.md">How we tested it, and what it doesn’t say</a></p>
+  <p>We took 220 real changes that later needed a fix, from projects Well Spotted had never seen. How often was the trouble in the first three places you’d look?</p>
+  <dl class="bars"><div><dt>With Well Spotted</dt><dd data-n="70"><i></i>70%</dd></div><div class="dull"><dt>From A to Z, as most tools show it</dt><dd data-n="35"><i></i>35%</dd></div><div class="dull"><dt>In any order</dt><dd data-n="30"><i></i>30%</dd></div></dl>
+  <p class="soft"><a href="https://github.com/rickthegreatest/well-spotted/blob/main/docs/proof.md">How we tested it, and what it doesn’t say</a></p>
   <ul class="facts"></ul>
 </div></section>
 <section data-scene="get" id="get" class="wide"><div>
   <h2>Yours, for free.</h2>
   <p>Run this in any git folder.</p>
-  <button class="cmd" id="cmd"><code>npx github:rickthegreatest/relief</code><span>Copy</span></button>
-  <dl class="works"><div><dt>Your code</dt><dd>GitHub, GitHub Enterprise, GitLab, or just a folder. And, if you like, one comment on every pull request</dd></div><div><dt>Your AI</dt><dd>Claude, Codex, Copilot, Gemini, Cursor, opencode, your own model, or none</dd></div><div><dt>Your company</dt><dd>Your own server, with Okta, Entra, Google, GitHub or GitLab to sign in</dd></div></dl>
-  <p class="end"><a class="btn main" href="./map.html?example=refunds">Try the example</a><a class="btn" href="https://github.com/rickthegreatest/relief">Read the code</a></p>
+  <button class="cmd" id="cmd"><code>npx github:rickthegreatest/well-spotted</code><span>Copy</span></button>
+  <dl class="works"><div><dt>Your code</dt><dd>GitHub, GitHub Enterprise, GitLab, or just a folder</dd></div><div><dt>On GitHub itself</dt><dd><a href="https://github.com/rickthegreatest/well-spotted#a-button-on-github-and-gitlab">A button on every pull request</a>, and <a href="https://github.com/rickthegreatest/well-spotted#on-every-pull-request">a comment that says where to look</a></dd></div><div><dt>Your AI</dt><dd>Claude, Codex, Copilot, Gemini, Cursor, opencode, your own model, or none</dd></div><div><dt>Your company</dt><dd>Your own server, with Okta, Entra, Google, GitHub or GitLab to sign in</dd></div></dl>
+  <p class="end"><a class="btn main" href="./map.html?example=refunds">Try the example</a><a class="btn" href="https://github.com/rickthegreatest/well-spotted">Read the code</a></p>
 </div></section>
 </main>
-<footer><span>Relief. MIT, open source, no paid version.</span></footer>
+<footer><span>Well Spotted. MIT, open source, no paid version.</span></footer>
 </body>
 </html>

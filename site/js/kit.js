@@ -7,7 +7,7 @@ export const icon = (name, size = 20) => { const s = document.createElementNS('h
 export const fill = (el, ...what) => el.replaceChildren(...what.flat(3).filter(x => x != null && x !== false));
 export const day = t => new Date(t * 1000).toLocaleDateString('en', { day: 'numeric', month: 'long', ...(new Date(t * 1000).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 export const ago = t => { const m = Math.floor((Date.now() / 1000 - t) / 60), d = Math.floor(m / 1440); return m < 60 ? m < 2 ? 'just now' : `${m} minutes ago` : d < 1 ? `${Math.floor(m / 60)} ${m < 120 ? 'hour' : 'hours'} ago` : d === 1 ? 'yesterday' : d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`; };
-export const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem(`relief:${k}`)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(`relief:${k}`, JSON.stringify(v)); } catch { /* private window */ } } };
+export const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem(`well-spotted:${k}`)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(`well-spotted:${k}`, JSON.stringify(v)); } catch { /* private window */ } } };
 let bar; export function toast(text, bad) { bar?.remove(); bar = h(`p.toast${bad ? '.bad' : ''}`, { role: 'status' }, text); document.body.append(bar); const mine = bar; setTimeout(() => mine.remove(), 4200); }
 export const short = p => p.split('/').at(-1);
 

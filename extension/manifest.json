@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Well Spotted",
+  "version": "0.0.0",
+  "description": "See where to look. Opens any pull request on GitHub or GitLab as a landscape: what stands out needs a close look.",
+  "homepage_url": "https://github.com/rickthegreatest/well-spotted",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "Well Spotted", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "content_scripts": [{ "matches": ["https://github.com/*", "https://gitlab.com/*"], "js": ["page.js"], "run_at": "document_idle" }],
+  "options_ui": { "page": "key.html", "open_in_tab": true },
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["https://github.com/*", "https://api.github.com/*", "https://patch-diff.githubusercontent.com/*", "https://raw.githubusercontent.com/*", "https://gitlab.com/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "web_accessible_resources": [{ "resources": ["site/map.html"], "matches": ["https://github.com/*", "https://gitlab.com/*"] }]
+}

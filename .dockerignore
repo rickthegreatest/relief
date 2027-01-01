@@ -6,6 +6,6 @@ test
 proof
 demo
 deploy
-relief.json
+well-spotted.json
 *.db*
 .env*

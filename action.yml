@@ -1,14 +1,17 @@
-name: Relief
-description: One comment on every pull request that says where to look, and why.
+name: Well Spotted
+description: See where to look. Every pull request gets one comment and a mark on the lines that need a close look, and why.
 branding: { icon: map, color: orange }
 inputs:
   token:
     description: The key to read the pull request and write one comment
     default: ${{ github.token }}
   coverage:
-    description: The report of your tests, such as coverage/lcov.info. Without it, Relief looks in the usual places
+    description: The report of your tests, such as coverage/lcov.info. Without it, Well Spotted looks in the usual places
   url:
-    description: The address of your own Relief. Leave it out if you have none
+    description: The address of your own Well Spotted. Leave it out if you have none
+  marks:
+    description: Also show the reason next to the line, in the "Files changed" tab. Say false to switch it off
+    default: 'true'
   incidents:
     description: How your company writes the number of an incident, such as OPS-\d+
 runs:

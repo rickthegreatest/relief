@@ -1,4 +1,4 @@
-name: relief
+name: well-spotted
 on: pull_request
 permissions: { contents: read, pull-requests: write }
 jobs:

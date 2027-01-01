@@ -14,7 +14,7 @@ const pool = async (list, n, f) => { let i = 0; await Promise.all(Array.from({ l
 const sha = async (dir, ref) => { if (!ref || ref.startsWith('-')) throw new Error(`No branch called ${ref}`); return (await git(dir, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`).catch(() => { throw new Error(`No branch called ${ref}`); })).trim(); };
 
 /** The branch this one started from. */
-export async function mainBranch(dir) { const h = await quiet(git(dir, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')); for (const b of [h, 'origin/main', 'origin/master', 'main', 'master', 'develop'].filter(Boolean)) if (await quiet(git(dir, 'rev-parse', '--verify', '--quiet', b))) return b; throw new Error('Which branch should I compare with? Say so: relief main'); }
+export async function mainBranch(dir) { const h = await quiet(git(dir, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')); for (const b of [h, 'origin/main', 'origin/master', 'main', 'master', 'develop'].filter(Boolean)) if (await quiet(git(dir, 'rev-parse', '--verify', '--quiet', b))) return b; throw new Error('Which branch should I compare with? Say so: well-spotted main'); }
 
 /** What was repaired in these files, and which of today's lines are such repairs. `spots` limits the work to files that matter. */
 export async function history(dir, base, files, { incidents, most = 40 } = {}) {
@@ -56,7 +56,7 @@ export async function tested(top, files, given) {
   const code = files.filter(f => kindOf(f.path) === 'code' && f.hunks.length), dirs = new Set(['']), out = {}; for (const f of code) for (let d = dirname(f.path); d !== '.'; d = dirname(d)) dirs.add(`${d}/`);
   const list = given ? [given] : [...dirs].slice(0, 300).flatMap(d => REPORTS.map(r => join(top, d + r)));
   await pool(list, 8, async at => {
-    const is = await lstat(at).catch(() => null); if (given && !is?.isFile()) throw new Error(`Cannot read ${given}`); if (!is?.isFile() || is.size > 80e6) return; const report = parseCover(await readFile(at, 'utf8')); if (given && !report.size) throw new Error(`${given} is not a test report Relief can read. Try LCOV or Cobertura.`);
+    const is = await lstat(at).catch(() => null); if (given && !is?.isFile()) throw new Error(`Cannot read ${given}`); if (!is?.isFile() || is.size > 80e6) return; const report = parseCover(await readFile(at, 'utf8')); if (given && !report.size) throw new Error(`${given} is not a test report Well Spotted can read. Try LCOV or Cobertura.`);
     const same = new Set(); await pool(code, 8, async f => { const p = join(top, f.path), s = await lstat(p).catch(() => null); if (!s?.isFile() || s.size > 4e6 || s.mtimeMs > is.mtimeMs + 1000 && !given) return; const now = (await readFile(p, 'utf8').catch(() => '')).split('\n'); if (f.hunks.every(h => h.lines.every(l => l.t !== '+' || (now[l.b - 1] ?? '').replace(/\r$/, '') === l.text))) same.add(f); });
     for (const [p, c] of Object.entries(coverOf(report, code, f => same.has(f)))) { const o = out[p]; if (!o) { out[p] = c; continue; } const hit = new Set([...o.hit, ...c.hit]); out[p] = { hit: [...hit], miss: [...new Set([...o.miss, ...c.miss])].filter(n => !hit.has(n)) }; }
   }); return out;

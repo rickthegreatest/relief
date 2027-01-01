@@ -1,0 +1,10 @@
+.key{display:grid;place-items:start center;min-height:100vh;padding:7vh 20px 60px;overflow:auto;background:var(--bg)}
+.key main{width:min(640px,100%);display:grid;gap:22px}
+.key h1{display:flex;align-items:center;gap:14px;font-size:34px}.key h1 img{width:46px;height:46px}
+.key h2{font-size:21px}.key p{color:var(--soft)}
+.key .box{display:grid;gap:18px;padding:26px 28px;border-radius:18px;background:var(--up);box-shadow:inset 0 0 0 1px var(--line)}
+.key ol{display:grid;gap:12px;counter-reset:n}.key ol li{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;counter-increment:n}.key ol li::before{content:counter(n);flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--up2);font-weight:650;font-size:15px}.key ol li>span{flex:1;min-width:200px}
+.key ul{display:grid;gap:10px}.key ul li{display:flex;gap:12px;align-items:center}.key ul svg{color:var(--calm);flex:none}
+.key form{display:flex;gap:10px;flex-wrap:wrap}.key form input{flex:1 1 220px}
+.key .tabs{display:flex;gap:8px;flex-wrap:wrap}.key .tabs button{min-height:42px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-weight:600;color:var(--soft)}.key .tabs [aria-pressed=true]{color:var(--text);background:var(--up2)}
+.key .have{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.key .have p{color:var(--text)}

@@ -1,17 +1,11 @@
 /** One change under review: where it comes from, its map, and what people already looked at. No screen code in here. */
-import { createForge } from '../lib/forge.js';
 import { CLOSE, levelOf, read, walk } from '../lib/read.js';
 export { levelOf } from '../lib/read.js';
 import { lay } from '../lib/land.js';
 
 export { linkOf, parseLink } from '../lib/forge.js';
+export { fromWeb } from './web.js';
 export const EXAMPLES = { refunds: './maps/refunds.json' };
-/** Straight from the browser, for public work. Your own server does the same with a key. */
-export async function fromWeb(l) {
-  if (!/^(github|gitlab)\.com$/.test(l.host)) throw new Error('That is a private server. Run Relief yourself to read it.');
-  const f = createForge(l), c = await f.change(l.repo, l.number); return Object.assign(c, { late: () => f.history(c), said: () => f.said(c), grow: () => f.commits(c), whole: path => f.whole(c, path) });
-}
-
 const hash = s => { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 /** From raw data to something you can walk through. */
 export function open(raw) {

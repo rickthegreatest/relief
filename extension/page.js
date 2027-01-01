@@ -1,0 +1,32 @@
+/** On a pull request: one button that says how many places need a close look, and opens the landscape on top of the page. It changes nothing else here. */
+(() => {
+  if (globalThis.wellSpotted) return; globalThis.wellSpotted = true;
+  const HERE = /\/(?:pull|merge_requests)\/\d+(?:\/|$)/, own = /^(github|gitlab)\.com$/.test(location.host), place = () => HERE.test(location.pathname) ? location.origin + location.pathname.replace(/(\/(?:pull|merge_requests)\/\d+).*$/, '$1') : null;
+  const make = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e; }, draw = (d, w, h = w) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-hidden', 'true'); for (const [p, c] of d) { const x = document.createElementNS(s.namespaceURI, 'path'); x.setAttribute('d', p); x.setAttribute('stroke', c); s.append(x); } return s; };
+  const host = make('well-spotted'), root = host.attachShadow({ mode: 'closed' }), css = new CSSStyleSheet(); css.replaceSync(`
+    :host { all: initial }
+    button { font: 600 15px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; border: 0 }
+    button:focus-visible { outline: 3px solid #ffd08a; outline-offset: 3px }
+    svg { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none }
+    .open { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; display: flex; align-items: center; gap: 10px; padding: 11px 18px 11px 13px; border-radius: 99px; color: #f3f7f9; background: #0c151c; box-shadow: 0 0 0 1px #ffffff24, 0 8px 28px #0007; transition: transform .18s }
+    .open:hover { transform: translateY(-2px) } .open svg { width: 26px; height: 26px } .open b { color: #ff9a55; font-weight: 700 }
+    dialog { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 26px; box-sizing: border-box; border: 0; background: none; overflow: hidden } dialog::backdrop { background: #04080bc9 }
+    iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 16px; background: #070c11; box-shadow: 0 0 0 1px #ffffff1f, 0 30px 90px #000c }
+    .shut { position: fixed; top: 7px; right: 7px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: #0c151c; background: #f3f7f9; box-shadow: 0 2px 12px #0009 } .shut svg { width: 20px; height: 20px }
+    @media print { .open { display: none } } @media (prefers-reduced-motion: reduce) { .open { transition: none } }`); root.adoptedStyleSheets = [css];
+  const say = make('span'), button = make('button', { className: 'open', type: 'button', onclick: () => show() }, draw([['M4 25c5-1 7-4 9-9s3-9 5-9 2 5 4 10 3 7 6 8', '#ff8a3c'], ['M9 25c2.600-1.400 4-4 5.200-7S16.600 13 18 13s1.700 3 2.700 6 1.700 5 3.300 6', '#ffd08a']], 32), say); let at = null, dialog = null, frame = null, scroll = '';
+  root.append(button);
+  const words = n => say.replaceChildren(...(n ? [make('b', {}, String(n)), ` ${n === 1 ? 'place' : 'places'} to read closely`] : ['See where to look']));
+  const send = async m => { try { return await chrome.runtime.sendMessage(m); } catch { if (!chrome.runtime?.id) { clearInterval(watch); host.remove(); } return null; } };
+  function hide() { dialog?.close(); }
+  function show() {
+    if (!at) return; if (!own) { send({ open: at }); return; } if (dialog) return hide();
+    frame = make('iframe', { src: chrome.runtime.getURL(`site/map.html?pr=${encodeURIComponent(at)}`), title: 'Well Spotted', allow: 'clipboard-write' }); dialog = make('dialog', { onclose: () => { dialog.remove(); dialog = frame = null; document.documentElement.style.overflow = scroll; button.focus(); } }, frame, make('button', { className: 'shut', type: 'button', title: 'Close', ariaLabel: 'Close', onclick: hide }, draw([['M6 6l12 12M18 6 6 18', 'currentColor']], 24)));
+    root.append(dialog); scroll = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; dialog.showModal(); frame.addEventListener('load', () => frame?.focus());
+  }
+  addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data === 'well-spotted:close') hide(); });
+  chrome.runtime.onMessage.addListener(m => { if (m?.toggle) show(); });
+  /* GitHub and GitLab change the page without loading a new one, so look at the address */
+  async function look() { const now = place(); if (now === at) { if (at && !host.isConnected) document.documentElement.append(host); return; } at = now; hide(); if (!at) return host.remove(); words(0); document.documentElement.append(host); const r = await send({ count: at }); if (at === now && r?.close) words(r.close); }
+  const watch = setInterval(look, 600); look();
+})();

@@ -1,5 +1,7 @@
 node_modules
 *.log
 .DS_Store
-relief.json
+well-spotted.json
 coverage
+extension/dist
+extension/dist.zip
