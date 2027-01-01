@@ -4,13 +4,13 @@ import { $, fill, h, icon, toast } from '../site/js/kit.js';
 import { hosts, keyFor, setKey } from './keys.js';
 
 let host = new URLSearchParams(location.search).get('host') || 'github.com'; const main = $('main'), lab = h => /gitlab/.test(h);
-const make = at => lab(at) ? `https://${at}/-/user_settings/personal_access_tokens?name=Well+Spotted&description=Read+merge+requests+and+send+my+reviews&scopes=api` : `https://${at}/settings/personal-access-tokens/new?name=Well+Spotted&description=Read+pull+requests+and+send+my+reviews&contents=read&pull_requests=write&statuses=read`;
+const make = at => lab(at) ? `https://${at}/-/user_settings/personal_access_tokens?name=Yonder&description=Read+merge+requests+and+send+my+reviews&scopes=api` : `https://${at}/settings/personal-access-tokens/new?name=Yonder&description=Read+pull+requests+and+send+my+reviews&contents=read&pull_requests=write&statuses=read`;
 /** Who does this key belong to? */
 async function owner(at, key) { const l = { kind: lab(at) ? 'gitlab' : 'github', host: at }, api = l.kind === 'gitlab' ? `https://${at}/api/v4/user` : at === 'github.com' ? 'https://api.github.com/user' : at.endsWith('.ghe.com') ? `https://api.${at}/user` : `https://${at}/api/v3/user`, r = await fetch(api, { headers: { authorization: `Bearer ${key}` }, credentials: 'omit' }).catch(() => { throw new Error(`Cannot reach ${at} from here.`); }); if (!r.ok) throw new Error(r.status === 401 ? `${at} does not know this key. Did you copy all of it?` : `${at} said: ${r.status}`); const j = await r.json(); return j.login ?? j.username; }
 async function draw() {
   const key = await keyFor(host), mine = key ? await owner(host, key).catch(e => e) : null, all = [...new Set(['github.com', 'gitlab.com', ...await hosts(), host])];
   const box = h('input', { type: 'password', placeholder: 'Paste your key', 'aria-label': 'Your key', autocomplete: 'off', spellcheck: 'false' });
-  fill(main, h('h1', h('img', { src: './site/favicon.svg', alt: '' }), 'Your key'), h('p.lead', 'Well Spotted works without a key: it reads what you can open yourself. With a key it also does this:'),
+  fill(main, h('h1', h('img', { src: './site/favicon.svg', alt: '' }), 'Your key'), h('p.lead', 'Yonder works without a key: it reads what you can open yourself. With a key it also does this:'),
     h('ul', ['Sends your review straight to the author', 'Shows the conversations that are still open', 'Tells you when the build fails'].map(t => h('li', icon('done', 22), t))),
     h('div.tabs', all.map(x => h('button', { 'aria-pressed': String(x === host), onclick: () => { host = x; draw(); } }, x))),
     key ? h('div.box', h('div.have', h('p', mine instanceof Error ? mine.message : [`Connected to ${host} as `, h('strong', mine), '.']), h('button.btn', { onclick: async () => { await setKey(host, ''); toast('Forgotten.'); draw(); } }, 'Forget this key')))

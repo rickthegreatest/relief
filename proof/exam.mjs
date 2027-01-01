@@ -1,5 +1,5 @@
 /**
- * Step 2 of the proof: draw the map of those old changes as they were on the day, and see whether the trouble was in the first places Well Spotted shows.
+ * Step 2 of the proof: draw the map of those old changes as they were on the day, and see whether the trouble was in the first places Yonder shows.
  *   node proof/exam.mjs <folder with the .git and .json files> fastify gin flask trpc
  */
 import { execFileSync } from 'node:child_process'; import { readFileSync } from 'node:fs'; import { join } from 'node:path';
@@ -8,7 +8,7 @@ const [, , dir, ...names] = process.argv, size = s => Math.max(1, s.add + s.del)
 const sets = Object.fromEntries(names.map(name => { const past = new Map(); for (const c of git(name, 'log', '--no-merges', '--first-parent', '--name-only', '--format=%x01%ct%x09%s').split('\x01').slice(1)) { const [h, ...f] = c.trim().split('\n'), t = +h.split('\t')[0], s = h.split('\t').slice(1).join('\t'), k = repair(s); if (k && f.length < 60) for (const p of f) if (p) (past.get(p) ?? past.set(p, []).get(p)).push({ when: t, title: plain(s), loud: k === 'incident' }); }
   /* only repairs from before that day count: the map may not look into the future */
   return [name, JSON.parse(readFileSync(join(dir, `${name}.json`))).flatMap(c => { let d; try { d = git(name, 'diff', '--no-ext-diff', `${c.h}^`, c.h); } catch { return []; } if (d.length > 1.5e6) return []; const map = read(parseDiff(d), { past: p => (past.get(p) ?? []).filter(x => x.when < c.t) }); if (map.sum.files < 2 || map.spots.length < 5 || map.sum.files > 90) return []; const hit = new Set(c.bugs.map(b => map.spots.find(s => s.path === b.p && s.lines.some(l => l.t === '+' && l.b === b.n))).filter(Boolean)); return hit.size && hit.size < map.spots.length ? [{ map, hit }] : []; })]; }));
-let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, ORDERS = { 'as Well Spotted walks': m => new Map(walk(m).map((id, i) => [m.spots.find(s => s.id === id), -i])), 'biggest first': m => new Map(m.spots.map(s => [s, size(s)])), 'A to Z': m => new Map([...m.spots].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line).map((s, i) => [s, -i])), chance: m => new Map(m.spots.map(s => [s, rnd()])) }, pc = x => `${Math.round(100 * x)}%`.padStart(4);
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, ORDERS = { 'as Yonder walks': m => new Map(walk(m).map((id, i) => [m.spots.find(s => s.id === id), -i])), 'biggest first': m => new Map(m.spots.map(s => [s, size(s)])), 'A to Z': m => new Map([...m.spots].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line).map((s, i) => [s, -i])), chance: m => new Map(m.spots.map(s => [s, rnd()])) }, pc = x => `${Math.round(100 * x)}%`.padStart(4);
 /* trouble is only known in code, so putting settings and tests last would look clever for free. That is why the second table compares code with code */
 const isCode = m => s => !s.quiet && m.files[s.file].kind === 'code';
 for (const only of [false, true]) { console.log(only ? 'code places only' : 'all places'); for (const [say, order] of Object.entries(ORDERS)) {

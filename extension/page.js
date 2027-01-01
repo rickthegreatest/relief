@@ -1,9 +1,9 @@
 /** On a pull request: one button that says how many places need a close look, and opens the landscape on top of the page. It changes nothing else here. */
 (() => {
-  if (globalThis.wellSpotted) return; globalThis.wellSpotted = true;
+  if (globalThis.yonder) return; globalThis.yonder = true;
   const HERE = /\/(?:pull|merge_requests)\/\d+(?:\/|$)/, own = /^(github|gitlab)\.com$/.test(location.host), place = () => HERE.test(location.pathname) ? location.origin + location.pathname.replace(/(\/(?:pull|merge_requests)\/\d+).*$/, '$1') : null;
   const make = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e; }, draw = (d, w, h = w) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-hidden', 'true'); for (const [p, c] of d) { const x = document.createElementNS(s.namespaceURI, 'path'); x.setAttribute('d', p); x.setAttribute('stroke', c); s.append(x); } return s; };
-  const host = make('well-spotted'), root = host.attachShadow({ mode: 'closed' }), css = new CSSStyleSheet(); css.replaceSync(`
+  const host = make('yonder-button'), root = host.attachShadow({ mode: 'closed' }), css = new CSSStyleSheet(); css.replaceSync(`
     :host { all: initial }
     button { font: 600 15px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; border: 0 }
     button:focus-visible { outline: 3px solid #ffd08a; outline-offset: 3px }
@@ -21,10 +21,10 @@
   function hide() { dialog?.close(); }
   function show() {
     if (!at) return; if (!own) { send({ open: at }); return; } if (dialog) return hide();
-    frame = make('iframe', { src: chrome.runtime.getURL(`site/map.html?pr=${encodeURIComponent(at)}`), title: 'Well Spotted', allow: 'clipboard-write' }); dialog = make('dialog', { onclose: () => { dialog.remove(); dialog = frame = null; document.documentElement.style.overflow = scroll; button.focus(); } }, frame, make('button', { className: 'shut', type: 'button', title: 'Close', ariaLabel: 'Close', onclick: hide }, draw([['M6 6l12 12M18 6 6 18', 'currentColor']], 24)));
+    frame = make('iframe', { src: chrome.runtime.getURL(`site/map.html?pr=${encodeURIComponent(at)}`), title: 'Yonder', allow: 'clipboard-write' }); dialog = make('dialog', { onclose: () => { dialog.remove(); dialog = frame = null; document.documentElement.style.overflow = scroll; button.focus(); } }, frame, make('button', { className: 'shut', type: 'button', title: 'Close', ariaLabel: 'Close', onclick: hide }, draw([['M6 6l12 12M18 6 6 18', 'currentColor']], 24)));
     root.append(dialog); scroll = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; dialog.showModal(); frame.addEventListener('load', () => frame?.focus());
   }
-  addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data === 'well-spotted:close') hide(); });
+  addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data === 'yonder:close') hide(); });
   chrome.runtime.onMessage.addListener(m => { if (m?.toggle) show(); });
   /* GitHub and GitLab change the page without loading a new one, so look at the address */
   async function look() { const now = place(); if (now === at) { if (at && !host.isConnected) document.documentElement.append(host); return; } at = now; hide(); if (!at) return host.remove(); words(0); document.documentElement.append(host); const r = await send({ count: at }); if (at === now && r?.close) words(r.close); }

@@ -3,7 +3,7 @@ import { linkOf } from '../lib/forge.js';
 import { keyFor } from '../../keys.js';
 import { source } from '../../session.js';
 
-const framed = typeof window !== 'undefined' && window.top !== window, by = framed ? location.ancestorOrigins?.[0] : null, leave = () => window.parent.postMessage('well-spotted:close', by);
+const framed = typeof window !== 'undefined' && window.top !== window, by = framed ? location.ancestorOrigins?.[0] : null, leave = () => window.parent.postMessage('yonder:close', by);
 if (framed) addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('lost')) leave(); });
 export async function fromWeb(l) {
   /* another site can never put this page in a frame and let you press Send without knowing */

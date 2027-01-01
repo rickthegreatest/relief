@@ -1,6 +1,6 @@
 import test, { after } from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname, join } from 'node:path';
 import { build } from '../extension/build.mjs'; import { parsePatch, source } from '../extension/session.js'; import { signs } from '../src/report.js'; import { hunks } from '../site/lib/diff.js';
-const dirs = []; after(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true }))); const temp = () => { const d = mkdtempSync(join(tmpdir(), 'well-spotted-x-')); dirs.push(d); return d; };
+const dirs = []; after(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true }))); const temp = () => { const d = mkdtempSync(join(tmpdir(), 'yonder-x-')); dirs.push(d); return d; };
 const H = 'a'.repeat(40), B = 'b'.repeat(40), FIX = 'c'.repeat(40), DIFF = 'diff --git a/src/pay.js b/src/pay.js\nindex 1..2 100644\n--- a/src/pay.js\n+++ b/src/pay.js\n@@ -1,4 +1,4 @@\n export function pay(order) {\n-  if (order.paid) return;\n   charge(order);\n+  log(order);\n }\n';
 const text = (t, type = 'text/plain; charset=utf-8', status = 200) => new Response(t, { status, headers: { 'content-type': type } });
 

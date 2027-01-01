@@ -1,7 +1,7 @@
 node_modules
 *.log
 .DS_Store
-well-spotted.json
+yonder.json
 coverage
 extension/dist
 extension/dist.zip

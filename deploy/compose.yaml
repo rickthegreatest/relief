@@ -1,18 +1,18 @@
-# Well Spotted with https and a company sign-in. Put the settings below in a file called .env, then: docker compose up -d
+# Yonder with https and a company sign-in. Put the settings below in a file called .env, then: docker compose up -d
 services:
-  well-spotted:
-    image: ghcr.io/rickthegreatest/well-spotted:latest
+  yonder:
+    image: ghcr.io/rickthegreatest/yonder:latest
     restart: unless-stopped
     environment:
-      WELL_SPOTTED_URL: https://${DOMAIN:?set DOMAIN, such as spotted.example.com}
-      WELL_SPOTTED_PROXY: "true"
+      YONDER_URL: https://${DOMAIN:?set DOMAIN, such as yonder.example.com}
+      YONDER_PROXY: "true"
       # github, gitlab, or a list as in the README for Okta, Entra, Google and others
-      WELL_SPOTTED_LOGIN: ${WELL_SPOTTED_LOGIN:?say who may come in, see the README}
+      YONDER_LOGIN: ${YONDER_LOGIN:?say who may come in, see the README}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       GITLAB_TOKEN: ${GITLAB_TOKEN:-}
       # An AI that flies ahead, straight through its API
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    volumes: [well-spotted:/data]
+    volumes: [yonder:/data]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -20,9 +20,9 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    command: caddy reverse-proxy --from ${DOMAIN} --to well-spotted:3600
+    command: caddy reverse-proxy --from ${DOMAIN} --to yonder:3600
     ports: ["80:80", "443:443"]
     volumes: [caddy:/data]
 volumes:
-  well-spotted:
+  yonder:
   caddy:

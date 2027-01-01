@@ -20,8 +20,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build it, start it, ask how it is doing
         run: |
-          docker build -t well-spotted .
-          docker run -d --name well-spotted --read-only --tmpfs /tmp --cap-drop ALL -p 3600:3600 -e WELL_SPOTTED_OPEN=true well-spotted
+          docker build -t yonder .
+          docker run -d --name yonder --read-only --tmpfs /tmp --cap-drop ALL -p 3600:3600 -e YONDER_OPEN=true yonder
           for i in $(seq 20); do curl -fsS localhost:3600/health && break; sleep 1; done
           curl -fsS localhost:3600/health
       - uses: docker/setup-qemu-action@v4
