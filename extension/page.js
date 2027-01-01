@@ -2,7 +2,7 @@
 (() => {
   if (globalThis.yonder) return; globalThis.yonder = true;
   const HERE = /\/(?:pull|merge_requests)\/\d+(?:\/|$)/, own = /^(github|gitlab)\.com$/.test(location.host), place = () => HERE.test(location.pathname) ? location.origin + location.pathname.replace(/(\/(?:pull|merge_requests)\/\d+).*$/, '$1') : null;
-  const make = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e; }, draw = (d, w, h = w) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-hidden', 'true'); for (const [p, c] of d) { const x = document.createElementNS(s.namespaceURI, 'path'); x.setAttribute('d', p); x.setAttribute('stroke', c); s.append(x); } return s; };
+  const make = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e; }, vec = (tag, props, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; }, draw = (w, ...kids) => vec('svg', { viewBox: `0 0 ${w} ${w}`, 'aria-hidden': 'true' }, ...kids);
   const host = make('yonder-button'), root = host.attachShadow({ mode: 'closed' }), css = new CSSStyleSheet(); css.replaceSync(`
     :host { all: initial }
     button { font: 600 15px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; border: 0 }
@@ -14,14 +14,16 @@
     iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 16px; background: #070c11; box-shadow: 0 0 0 1px #ffffff1f, 0 30px 90px #000c }
     .shut { position: fixed; top: 7px; right: 7px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: #0c151c; background: #f3f7f9; box-shadow: 0 2px 12px #0009 } .shut svg { width: 20px; height: 20px }
     @media print { .open { display: none } } @media (prefers-reduced-motion: reduce) { .open { transition: none } }`); root.adoptedStyleSheets = [css];
-  const say = make('span'), button = make('button', { className: 'open', type: 'button', onclick: () => show() }, draw([['M4 25c5-1 7-4 9-9s3-9 5-9 2 5 4 10 3 7 6 8', '#ff8a3c'], ['M9 25c2.600-1.400 4-4 5.200-7S16.600 13 18 13s1.700 3 2.700 6 1.700 5 3.300 6', '#ffd08a']], 32), say); let at = null, dialog = null, frame = null, scroll = '';
+  const say = make('span'), button = make('button', { className: 'open', type: 'button', onclick: () => show() }, draw(32,
+    vec('linearGradient', { id: 'light', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 1, x2: 0, y2: 32 }, ...[[0, '#fff0c2'], [.3, '#ffc257'], [.65, '#ff8126'], [1, '#d8480f']].map(([offset, c]) => vec('stop', { offset, 'stop-color': c }))),
+    vec('path', { d: 'M0 7.5A7.5 7.5 0 0 1 7.5 0h17A7.5 7.5 0 0 1 32 7.5L20 22v10h-8V22z', fill: 'url(#light)' }), vec('path', { d: 'M0 7.5C5.5 8.8 12.6 13.3 12.8 21v11H7.5A7.5 7.5 0 0 1 0 24.5zM32 7.5C26.5 8.8 19.4 13.3 19.2 21v11h5.3a7.5 7.5 0 0 0 7.5-7.5z', fill: '#1c2e3a' })), say); let at = null, dialog = null, frame = null, scroll = '';
   root.append(button);
   const words = n => say.replaceChildren(...(n ? [make('b', {}, String(n)), ` ${n === 1 ? 'place' : 'places'} to read closely`] : ['See where to look']));
   const send = async m => { try { return await chrome.runtime.sendMessage(m); } catch { if (!chrome.runtime?.id) { clearInterval(watch); host.remove(); } return null; } };
   function hide() { dialog?.close(); }
   function show() {
     if (!at) return; if (!own) { send({ open: at }); return; } if (dialog) return hide();
-    frame = make('iframe', { src: chrome.runtime.getURL(`site/map.html?pr=${encodeURIComponent(at)}`), title: 'Yonder', allow: 'clipboard-write' }); dialog = make('dialog', { onclose: () => { dialog.remove(); dialog = frame = null; document.documentElement.style.overflow = scroll; button.focus(); } }, frame, make('button', { className: 'shut', type: 'button', title: 'Close', ariaLabel: 'Close', onclick: hide }, draw([['M6 6l12 12M18 6 6 18', 'currentColor']], 24)));
+    frame = make('iframe', { src: chrome.runtime.getURL(`site/map.html?pr=${encodeURIComponent(at)}`), title: 'Yonder', allow: 'clipboard-write' }); dialog = make('dialog', { onclose: () => { dialog.remove(); dialog = frame = null; document.documentElement.style.overflow = scroll; button.focus(); } }, frame, make('button', { className: 'shut', type: 'button', title: 'Close', ariaLabel: 'Close', onclick: hide }, draw(24, vec('path', { d: 'M6 6l12 12M18 6 6 18', stroke: 'currentColor' }))));
     root.append(dialog); scroll = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden'; dialog.showModal(); frame.addEventListener('load', () => frame?.focus());
   }
   addEventListener('message', e => { if (frame && e.source === frame.contentWindow && e.data === 'yonder:close') hide(); });

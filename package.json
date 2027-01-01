@@ -1,6 +1,6 @@
 {
   "name": "yonder",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "See where to look. Every pull request as a landscape: high and hot needs a person, flat and cool does not.",
   "type": "module",
   "license": "MIT",

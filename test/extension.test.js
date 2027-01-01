@@ -9,6 +9,9 @@ test('the extension has every file it asks for, asks for little, and runs nothin
   for (const f of [m.background.service_worker, ...m.content_scripts[0].js, m.options_ui.page, 'site/map.html']) walk(join(d, f)); for (const f of Object.values(m.icons)) assert.ok(existsSync(join(d, f)));
   assert.equal(m.version, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version); assert.deepEqual(m.permissions, ['storage', 'scripting', 'activeTab']); assert.ok(m.host_permissions.every(h => /^https:\/\/([\w-]+\.)?(github|githubusercontent|gitlab)\.com\//.test(h))); assert.deepEqual(m.web_accessible_resources[0].resources, ['site/map.html']); assert.ok(m.description.length <= 132, 'the store takes no more');
 });
+test('the button on the page wears the same icon as the website', () => {
+  const get = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = get('extension/page.js'), parts = [...get('site/favicon.svg').matchAll(/ (?:d|stop-color|fill)="([^"]+)"/g)].map(x => x[1]).filter(x => !x.startsWith('url')); assert.ok(parts.length > 5); for (const x of parts) assert.ok(page.includes(x), x);
+});
 test('without a key it reads with the login of your browser, and never asks the programs’ door of GitHub', async () => {
   const asked = [], get = async (u, o) => { asked.push(u); assert.equal(o.credentials, 'include'); assert.ok(!o.headers?.authorization); return text(DIFF); }, r = await source({ kind: 'github', host: 'github.com', repo: 'acme/shop', number: 7 }, '', { light: true, get });
   assert.equal(r.files[0].path, 'src/pay.js'); assert.deepEqual(asked, ['https://github.com/acme/shop/pull/7.diff']); const l = { kind: 'github', host: 'git.acme.test', repo: 'acme/shop', number: 7 };
